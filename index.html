@@ -131,7 +131,8 @@ button{font:inherit;cursor:pointer}
 <section id="desk" data-r="0" aria-label="Your desk">
   <div class="hud">
     <span>Rank <span class="rank" id="rank">Intern</span></span>
-    <span>P&amp;L <b id="pnl">₹0</b></span>
+    <span title="Right calls minus wrong calls. Decides promotions and the leaderboard.">Score <b id="dsk">₹0</b></span>
+    <span title="What your book actually made, luck included." style="color:#9aa6bb">P&amp;L <b id="pnl">₹0</b></span>
     <span class="prog" aria-label="Progress to next promotion"><i id="prog"></i></span>
     <span id="nextr" style="color:#9aa6bb;font-size:14px">Next: Analyst</span>
     <span style="margin-left:auto;color:#9aa6bb;font-size:14px">Brief <b id="lvl">1</b></span>
@@ -300,6 +301,7 @@ button{font:inherit;cursor:pointer}
 .ans{display:grid;gap:8px;margin-top:12px}
 .ans button{min-height:44px;padding:8px 12px;text-align:left;border-radius:8px;border:1px solid #2b3b57;background:#111b2e;color:#e6edf7;font:700 14px Nunito,sans-serif;transition:transform .1s,background .2s,border-color .2s}
 .ans button:hover:not(:disabled){border-color:var(--glow);background:#15233b;transform:translateX(3px)}
+.ans button.shown{border-color:#9aa6bb;box-shadow:0 0 0 2px #9aa6bb66}
 .ans button.right{border-color:var(--cash);background:#0f2b1c}
 .ans button.wrong{border-color:var(--bad);background:#2d1216;animation:shake .4s}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
@@ -355,7 +357,10 @@ button{font:inherit;cursor:pointer}
 @keyframes dot{40%{transform:translateY(-5px);background:#1d2433}}
 .sep{align-self:center;font-size:11.5px;color:#8a8273;font-weight:700}
 .pbar{display:flex;gap:8px;align-items:center;padding:10px 12px 14px;border-top:1px solid #e2dccf;background:#fbf9f5}
-.pbar input{flex:1;height:38px;padding:0 12px;border-radius:999px;border:1px solid #e2dccf;background:#fff;font:600 13px Nunito,sans-serif}
+.pask{flex:1;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#1d2433;color:#fff;font:800 14px Nunito,sans-serif}
+.pask.alt{flex:0 1 auto;background:#ece7dd;color:#1d2433}
+.pask[hidden]{display:none}
+.pask:disabled{background:#d8d2c6;color:#7a7365;cursor:default}
 </style>
 <button id="mascot" aria-label="Ask Claude for a hint on your phone">
   <svg viewBox="0 0 60 100" aria-hidden="true"><rect x="4" y="2" width="52" height="96" rx="10" fill="#0d0f14"/><rect x="9" y="10" width="42" height="80" rx="5" fill="#1d2433"/><rect x="14" y="22" width="26" height="9" rx="4" fill="#f4f1ea"/><rect x="20" y="36" width="26" height="9" rx="4" fill="#fde68a"/><rect x="14" y="50" width="20" height="9" rx="4" fill="#f4f1ea"/><circle cx="48" cy="8" r="7" fill="#ef4444"/><text x="48" y="11" font-size="9" font-family="Nunito" font-weight="900" fill="#fff" text-anchor="middle">1</text></svg>
@@ -366,7 +371,7 @@ button{font:inherit;cursor:pointer}
     <div class="ptop"><span id="pclock">9:41</span><span>5G ▮▮▮</span></div>
     <div class="phead"><span class="av" aria-hidden="true">C</span><div><b>Claude</b><small id="pstat">online</small></div><button id="pclose" aria-label="Put the phone down">✕</button></div>
     <div class="pmsgs" id="pmsgs" aria-live="polite"></div>
-    <div class="pbar"><input disabled placeholder="Reply… (Claude isn't listening)" aria-label="Reply (disabled)"></div>
+    <div class="pbar"><button id="pno" class="pask alt" hidden>Nah, I'll try</button><button id="pask" class="pask">Give me a hint 🙏</button></div>
   </div>
 </div>
 
@@ -494,11 +499,11 @@ button{font:inherit;cursor:pointer}
 
 </style>
 <div id="disc" role="dialog" aria-modal="true" aria-labelledby="discT"><div class="dcard"><h2 id="discT">Before your shift</h2><p>Every company, country, leader and headline here is fictional.</p><p>This is a learning game, <b>not trading or investment advice</b>. Real markets are messier.</p><div class="bar"><i></i></div><small>Tap anywhere to skip</small></div></div>
-<div class="modal" id="ask" role="dialog" aria-modal="true" aria-labelledby="askT"><div class="card confirm"><h2 id="askT">Clock out?</h2><p>Your P&amp;L gets locked in and goes on the Employee of the Month board.</p><div class="btns"><button id="stay">Keep working</button><button class="go" id="bye">Clock out</button></div></div></div>
+<div class="modal" id="ask" role="dialog" aria-modal="true" aria-labelledby="askT"><div class="card confirm"><h2 id="askT">Clock out?</h2><p>Your score gets locked in and goes on the Employee of the Month board.</p><div class="btns"><button id="stay">Keep working</button><button class="go" id="bye">Clock out</button></div></div></div>
 <div class="modal" id="end" role="dialog" aria-modal="true" aria-labelledby="endT"><div class="card report">
   <div class="slip"><h2 id="endT">SHIFT REPORT</h2><div class="who2" id="eName">You</div><div id="eRank" style="color:#8a8273;font-weight:700"></div>
-    <div class="tot" id="eTot">₹0</div>
-    <div class="kv"><span>Board score (luck removed)</span><span id="eD">₹0</span></div><div class="kv"><span>Right calls</span><span id="eR">0</span></div><div class="kv"><span>Wrong calls</span><span id="eW">0</span></div><div class="kv"><span>Hints begged for</span><span id="eH">0</span></div>
+    <div class="tot" id="eTot">₹0</div><div style="color:#8a8273;font-weight:700;margin-bottom:6px">Score · luck removed</div>
+    <div class="kv"><span>P&amp;L (luck included)</span><span id="eP">₹0</span></div><div class="kv"><span>Right calls</span><span id="eR">0</span></div><div class="kv"><span>Wrong calls</span><span id="eW">0</span></div><div class="kv"><span>Hints begged for</span><span id="eH">0</span></div><div class="kv"><span>Answers revealed</span><span id="eRv">0</span></div>
     <div class="verdict2"><small>Claude · just now</small><span id="eV"></span></div></div>
   <div class="eom"><h3>Employee of the Month</h3><div class="mo" id="eMo"></div><ol id="eBoard"></ol><div class="src" id="eSrc"></div></div>
   <div class="btns"><button class="go" id="again">Start a new shift</button></div>
@@ -511,6 +516,8 @@ button{font:inherit;cursor:pointer}
   </div>
 </div>
 
+<script>window.SB_CFG = { url: "https://qvhavqdvvejokyfjtwmh.supabase.co", key: "sb_publishable_n8mSmFbE1Bm4a7GCyDLedw_QXY4JfYI" };</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* Trading Desk scenario generator.
    Events × sides (who is hurt / helped) × "what can flip it" × optional second event × luck.
@@ -541,7 +548,9 @@ button{font:inherit;cursor:pointer}
     itsvc:     { name: 'IT services & call centres', words: ['Infotech', 'BPO', 'Services'] },
     solar:     { name: 'Solar equipment', words: ['Solar', 'Renewables', 'Sunworks'] },
     tobacco:   { name: 'Tobacco', words: ['Tobacco', 'Leaf', 'Cigarettes'] },
-    staples:   { name: 'Everyday essentials', words: ['Consumer', 'Foods', 'Household'] }
+    staples:   { name: 'Everyday essentials', words: ['Consumer', 'Foods', 'Household'] },
+    battery:   { name: 'Batteries & energy storage', words: ['Batteries', 'Energy Storage', 'Cells'] },
+    genset:    { name: 'Diesel generators', words: ['Gensets', 'Power Systems', 'Generators'] }
   };
   const PREFIX = ['Bluepeak', 'Copperleaf', 'Sunvale', 'Rivermark', 'Northwind', 'Ironbark', 'Silverline', 'Kestrel', 'Lumen', 'Orchid', 'Granite', 'Saffronfield', 'Harbourline', 'Peakstone', 'Brightwater', 'Redfern', 'Tallowood', 'Quillon'];
   const COUNTRIES = ['Valdoria', 'Kestovia', 'Marrund', 'Ostrelia', 'Zanmar', 'Belgrund'];
@@ -570,7 +579,7 @@ button{font:inherit;cursor:pointer}
           { label: 'CEO\'s record', normal: 'Strong growth', trap: 'Missed targets 3 years running', mode: 'reverse', tip: 'How well the company did under this CEO.', why: 'The market may actually cheer a change at the top of an underperforming company.' }] }] },
 
     { id: 'gov_change', name: 'Change of government',
-      news: c => `Opposition wins the general election in a landslide. New government promises ${c.pick(['huge spending on roads, ports and defence', 'a "build the nation" infrastructure plan'])} and a crackdown on ${c.pick(['tobacco', 'sin goods'])}.`,
+      news: c => `Opposition wins the general election in a landslide. New government promises ${c.pick(['huge spending on roads, ports, power plants and defence', 'a "build the nation" infrastructure plan'])} and a crackdown on ${c.pick(['tobacco', 'sin goods'])}.`,
       sides: [
         { sectors: ['infra', 'defence', 'power'], push: 2, why: 'Its sector is front and centre in the new government\'s spending plans.',
           flips: [{ label: 'Result vs polls', normal: 'Shock result', trap: 'Exactly as polls predicted', mode: 'zero', tip: 'Was this outcome expected before the vote?', why: 'Everyone saw it coming, so the good news was already in the price.' }] },
@@ -646,13 +655,16 @@ button{font:inherit;cursor:pointer}
           flips: [{ label: 'Output', normal: 'Running full', trap: 'Main site shut for maintenance', mode: 'zero', tip: 'Can it actually produce and sell more right now?', why: 'A higher price is useless with nothing to sell.' }] }] },
 
     { id: 'demand', name: 'Demand surge',
-      news: c => `Orders for ${c.pick(['rooftop solar', 'EV chargers', 'home batteries'])} triple in a quarter as households rush to switch.`,
+      news: c => `Orders for ${c.mat.name} triple in a quarter as households rush to switch.`,
+      mats: [{ name: 'rooftop solar', prod: 'solar', user: 'power', userWhy: 'Households with rooftop solar buy far less electricity from the grid.' },
+             { name: 'home batteries', prod: 'battery', user: 'genset', userWhy: 'Home batteries replace the diesel generator as the backup during power cuts.' },
+             { name: 'EV chargers', prod: 'ev', user: null }],
       sides: [
-        { sectors: ['solar', 'ev'], push: 2, why: 'More orders mean more sales and better use of its factories.',
+        { role: 'prod', push: 2, why: 'More orders mean more sales and better use of its factories.',
           flips: [{ label: 'Factory capacity', normal: 'Plenty spare', trap: 'Fully booked for 18 months', mode: 'soften', tip: 'Can it make more products to meet the new demand?', why: 'Demand you can\'t serve goes to rivals.' },
                   { label: 'Stock this year', normal: '+10%', trap: '+180%', mode: 'zero', tip: 'How much the share price has already risen.', why: 'Already priced in, and then some.' }] },
-        { sectors: ['oiluser'], push: -1, why: 'Customers are shifting away from its older product.',
-          flips: [{ label: 'Business mix', normal: 'Old products only', trap: '40% of sales from new tech', mode: 'reverse', tip: 'How much of its business is on the winning side?', why: 'It already pivoted, so it\'s a winner, not a loser.' }] }] },
+        { role: 'user', push: -1, why: 'The new product eats into what it sells.',
+          flips: [{ label: 'Business mix', normal: 'Old products only', trap: '40% of sales from the new tech', mode: 'reverse', tip: 'How much of its business is on the winning side?', why: 'It already pivoted, so it\'s a winner, not a loser.' }] }] },
 
     { id: 'discovery', name: 'New discovery',
       news: c => `Scientists unveil a battery that needs ${c.pick(['twice as much', 'far more'])} cobalt and no lithium. Carmakers announce pilot programmes.`,
@@ -694,7 +706,9 @@ button{font:inherit;cursor:pointer}
       const ctx = { pick, c1, c2, leader: pick(LEADERS), mat, acq: pick(ev.id === 'acq_bad' ? ACQ_BAD : ACQ_GOOD) };
       if (ev.variant) { variant = rnd() < 0.5 ? 0 : 1; sides = sides.filter(s => s.variantOnly === variant); }
       const side = pick(sides);
-      const sec = pick(sideSectors(ev, side, mat || {}));
+      let mat2 = mat;
+      if (ev.mats && side.role && !mat2[side.role]) { mat2 = pick(ev.mats.filter(m => m[side.role])); ctx.mat = mat2; }
+      const sec = pick(sideSectors(ev, side, mat2 || {}));
       const co = nameFor(sec);
       Object.assign(ctx, { co, sec: SECTORS[sec] });
       const poss = co.endsWith('s') ? co + "'" : co + "'s";
@@ -718,15 +732,18 @@ button{font:inherit;cursor:pointer}
       // takeovers pin the price to the offer, and a scam is a scam: outside news doesn't change those
       if (!['acq_good', 'acq_bad', 'scam'].includes(ev.id) && rnd() < 0.3) {
         const options = [];
-        EVENTS.forEach(e2 => { if (e2.id === ev.id || e2.company) return; e2.sides.forEach(s2 => {
-          if (e2.mats) e2.mats.forEach(m2 => { if (m2[s2.role] === sec) options.push({ e2, s2, m2 }); });
+        const clash = { assassination: 'gov_change', gov_change: 'assassination' }; // two political earthquakes in one brief reads as noise
+        EVENTS.forEach(e2 => { if (e2.id === ev.id || e2.company || clash[ev.id] === e2.id) return; e2.sides.forEach(s2 => {
+          if (e2.mats) e2.mats.forEach(m2 => { if (m2[s2.role] && m2[s2.role] === sec) options.push({ e2, s2, m2 }); });
           else if ((s2.sectors || []).includes(sec)) options.push({ e2, s2 });
         }); });
         if (options.length) {
+          let combo_why = null;
           const o = pick(options), c = { pick, c1: c2, c2: c1, leader: pick(LEADERS), mat: o.m2, co, sec: SECTORS[sec], acq: '' };
           let t = o.e2.news(c);
+          if (o.m2 && o.m2.userWhy && o.s2.role === 'user') combo_why = o.m2.userWhy;
           if (o.e2.variant) { let k = 0; while (o.e2.variant(t) !== o.s2.variantOnly && k++ < 20) t = o.e2.news(c); if (o.e2.variant(t) !== o.s2.variantOnly) t = null; }
-          if (t) { combo = { event: o.e2.name, news: t, push: Math.sign(o.s2.push), why: o.s2.why }; score += combo.push; }
+          if (t) { combo = { event: o.e2.name, news: t, push: Math.sign(o.s2.push), why: combo_why || o.s2.why }; score += combo.push; }
         }
       }
       const idx = s => (s >= 1 ? 0 : s <= -1 ? 2 : 1);
@@ -754,11 +771,18 @@ button{font:inherit;cursor:pointer}
       return {
         event: ev.name, eventId: ev.id, co, sector: SECTORS[sec].name, news: newsText, combo,
         stats, keyRows, answers: ANSWERS, correct, score,
-        why: side.why, trap: flipOn ? { label: flipOn.label, value: flipOn.trap, why: flipOn.why } : null,
+        why: (side.role === 'user' && (mat2 || {}).userWhy) || side.why, trap: flipOn ? { label: flipOn.label, value: flipOn.trap, why: flipOn.why } : null,
         hint, outcome
       };
     }
-    return { oneScenario, shuffle };
+    // Buy, Hold and Sell come up equally often, so spamming one answer can't beat the game
+    function balanced() {
+      const target = Math.floor(rnd() * 3);
+      let s = oneScenario();
+      for (let k = 0; k < 60 && s.correct[0] !== target; k++) s = oneScenario();
+      return s;
+    }
+    return { oneScenario, balanced, shuffle };
   }
 
   function countSetups() {
@@ -776,7 +800,8 @@ button{font:inherit;cursor:pointer}
 {
 const $ = id => document.getElementById(id);
 const RANKS = ['Intern', 'Analyst', 'Associate', 'VP', 'Portfolio Manager', 'Partner'];
-const STEP = 50000, LOSS = 25000, LUCKY = 10000, PER = 2 * STEP;
+const STEP = 50000, PARTIAL = 20000, LOSS = 50000, LUCKY = 10000;
+const RANK_AT = [0, 150000, 400000, 750000, 1200000, 1800000]; // score needed for each rank; later ranks take longer
 const PRAISE = ['Sharp read. The whole floor noticed.', 'You keep calling it right. Here, have a bookshelf.', 'Clients ask for you by name now.', 'The board wants you running the book.', 'Your name goes on the door. Welcome, partner.'];
 const BOSS_LINES = ['My office. Now.', 'Did you just short common sense?', 'Explain this. In writing. By 5 PM.', 'I\'m forwarding this to HR. Kidding. Mostly.', 'Who taught you finance? YouTube Shorts?'];
 const NOTES = ['See me. — Boss', 'Really?? — Boss', 'Who approved this?! — Boss'];
@@ -807,8 +832,9 @@ function hud() {
   $('rank').textContent = RANKS[s.rank];
   $('pnl').textContent = money(s.pnl);
   $('pnl').style.color = s.pnl < 0 ? '#fca5a5' : '#e6edf7';
-  $('prog').style.width = s.rank >= 5 ? '100%' : Math.max(0, Math.min(100, (s.pnl - s.rank * PER) / PER * 100)) + '%';
-  $('nextr').textContent = s.rank >= 5 ? 'Top of the ladder' : `Next: ${RANKS[s.rank + 1]} at ${money((s.rank + 1) * PER)}`;
+  $('dsk').textContent = money(s.desk || 0); $('dsk').style.color = (s.desk || 0) < 0 ? '#fca5a5' : '#86efac';
+  $('prog').style.width = s.rank >= 5 ? '100%' : Math.max(0, Math.min(100, ((s.desk || 0) - RANK_AT[s.rank]) / (RANK_AT[s.rank + 1] - RANK_AT[s.rank]) * 100)) + '%';
+  $('nextr').textContent = s.rank >= 5 ? 'Top of the ladder' : `Next: ${RANKS[s.rank + 1]} at score ${money(RANK_AT[s.rank + 1])}`;
   $('lvl').textContent = s.n + 1;
   $('plate').textContent = `${(s.name || 'You').toUpperCase()} · ${RANKS[s.rank].toUpperCase()}`;
 }
@@ -852,10 +878,10 @@ function setDusk() { $('desk').style.setProperty('--dusk', Math.min(1, s.n / 8).
 /* ---------- generated scenarios ---------- */
 const GEN = TDGen.make(Math.floor(Math.random() * 1e9));
 function nextBrief() {
-  const sc = GEN.oneScenario();
+  const sc = GEN.balanced();
   const txt = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const textbook = sc.correct.map(i => sc.answers[i]).join(' or ');
-  let why = `Textbook: <b>${txt(textbook)}</b>. ${txt(sc.why)}`;
+  let why = `Textbook: <b>${txt(sc.answers[sc.correct[0]])}</b>${sc.correct.length > 1 ? ` (also defensible: ${txt(sc.correct.slice(1).map(i => sc.answers[i]).join(', '))})` : ''}. ${txt(sc.why)}`;
   if (sc.trap) why += ` <b style="color:#fbbf24">Trap:</b> ${txt(sc.trap.label)} = ${txt(sc.trap.value)}. ${txt(sc.trap.why)}`;
   if (sc.combo) why += ` <b style="color:#7dd3fc">Also today:</b> ${txt(sc.combo.why)}${sc.correct.length > 1 ? ' Two answers are defensible here.' : ''}`;
   return {
@@ -863,12 +889,13 @@ function nextBrief() {
     news: txt(sc.news) + (sc.combo ? `<div style="margin-top:6px;padding-left:8px;border-left:3px solid #7dd3fc;font-size:13.5px;color:#cbd5e1"><span style="font-size:10.5px;color:#7dd3fc;letter-spacing:.06em">ALSO TODAY</span><br>${txt(sc.combo.news)}</div>` : ''),
     a: sc.answers.map(txt), correct: sc.correct,
     stats: sc.stats.map(r => r.map(txt)), key: sc.keyRows, hint: sc.hint,
-    why, outcome: sc.outcome, trend: [-0.6, -0.3, 0, 0.3, 0.6][Math.floor(Math.random() * 5)]
+    sc, why, outcome: sc.outcome, trend: [-0.6, -0.3, 0, 0.3, 0.6][Math.floor(Math.random() * 5)]
   };
 }
 
 function loadBrief() {
   const b = nextBrief(); s.cur = b;
+  setTimeout(syncPhone, 0);
   setDusk(); setTimeout(() => breaking(b.plainCo.toUpperCase() + ': ' + b.plainNews), s.n ? 300 : 2600);
   $('brief').innerHTML = `<div style="font:800 15px/1.35 Nunito,sans-serif;color:#fff">${b.news}</div>
     <div style="margin-top:6px;font:600 13px Nunito,sans-serif;color:#9aa6bb">You hold ₹10 lakh of <b style="color:#e6edf7">${b.co}</b>. What do you do?</div>
@@ -899,14 +926,25 @@ $('brief').addEventListener('click', e => {
   document.querySelectorAll('.ans button').forEach((b, i) => { b.disabled = true; if (s.cur.correct.includes(i)) b.classList.add('right'); });
   if (!ok) btn.classList.add('wrong');
   // decision vs luck: good calls win most of the time, but the market gets a vote
-  const head = ok && mkt ? ['#4ade80', 'Textbook call.'] : ok ? ['#fbbf24', 'Right call, bad luck.'] : mkt ? ['#fca5a5', 'Not this time.'] : ['#fbbf24', 'Wrong call, but you got lucky.'];
+  const head = ok && mkt && pickI !== s.cur.correct[0] ? ['#a3e635', 'Defensible call (partial credit).'] : ok && mkt ? ['#4ade80', 'Textbook call.'] : ok ? ['#fbbf24', 'Right call, bad luck.'] : mkt ? ['#fca5a5', 'Not this time.'] : ['#fbbf24', 'Wrong call, but you got lucky.'];
   const amt = ok && mkt ? STEP : ok ? -LUCKY : mkt ? -LOSS : LUCKY;
+  s.cur.confirming = false;
+  s.cur.res = { pick: pickI, ok, best: pickI === s.cur.correct[0], mkt };
+  if (s.cur.revealed) {
+    $('after').innerHTML = `<div class="why"><b style="color:#9aa6bb">Practice round.</b> The answer was revealed, so this brief doesn't count for your score, P&amp;L or promotion. ${s.cur.why}</div><button class="next" id="next">Next brief →</button>`;
+    $('next').onclick = () => { s.n++; s.busy = false; loadBrief(); };
+    floatText('Practice', '#9aa6bb'); syncPhone(); setTimeout(hud, 300);
+    return;
+  }
+  syncPhone();
   $('after').innerHTML = `<div class="why"><b style="color:${head[0]}">${head[1]}</b> ${s.cur.why}<div style="margin-top:6px;color:${mkt ? '#86efac' : '#fca5a5'}"><b>Market:</b> ${s.cur.outcome.text.replace(/[<>&]/g, '')}</div></div><button class="next" id="next">Next brief →</button>`;
   $('next').onclick = () => { s.n++; s.busy = false; loadBrief(); };
-  s.pnl += amt; s.desk = (s.desk || 0) + (ok ? STEP : -LOSS); ok ? s.right++ : s.wrong++;
+  // the strongest answer gets full credit; the 'also defensible' one in a tug-of-war gets partial credit
+  const best = pickI === s.cur.correct[0];
+  s.pnl += amt; s.desk = (s.desk || 0) + (best ? STEP : ok ? PARTIAL : -LOSS); ok ? s.right++ : s.wrong++;
   ok && mkt ? win() : !ok && mkt ? lose() : luck(amt);
   restart($('pnl'), 'bump');
-  const target = Math.min(5, Math.max(s.rank, Math.floor(s.pnl / PER)));
+  const target = Math.max(s.rank, RANK_AT.reduce((r, need, i) => (s.desk || 0) >= need ? i : r, 0));
   if (target > s.rank) { s.rank = target; clearTimeout(promoT); promoT = setTimeout(promote, 1600); }
   setTimeout(hud, 300);
 });
@@ -983,20 +1021,97 @@ async function stream(title, body) {
   streaming = false;
 }
 let lastBrief = -1;
-$('mascot').onclick = async () => {
-  if (!s.cur) return;
-  if (streaming) { $('pui').classList.add('on'); $('mascot').classList.add('hide'); return; }
+const EXPLAIN_ASKS = ['why tho', 'explain pls', 'ok but why', 'wait what happened', 'teach me'];
+const VERDICT = {
+  best: ['Nailed it.', 'Textbook. Annoyingly good.', 'Correct. Don\'t get cocky.'],
+  partial: ['Defensible, but not the best call.', 'Half marks. Close.'],
+  unlucky: ['You were right. The market wasn\'t.', 'Right call, bad luck. It happens.'],
+  wrong: ['Nope.', 'Wrong call. Let me walk you through it.', 'Not this one, chief.'],
+  lucky: ['Wrong call, but the market bailed you out.', 'Lucky. Don\'t do that again.']
+};
+function phoneSep() { if (lastBrief !== s.n) { bubble('sep', `Brief ${s.n + 1} · ${s.cur.plainCo}`); lastBrief = s.n; } }
+// what the reply button offers depends on where you are in the brief
+function syncPhone() {
+  const b = $('pask'); if (!s.cur) return;
+  $('pno').hidden = !(s.cur.confirming && !s.cur.res && !s.cur.revealed);
+  if (!$('pui').classList.contains('on')) return;
+  phoneSep();
+  if (s.cur.res) { const done = s.cur.explained || s.cur.revealed; b.textContent = done ? 'Got it 👍' : 'Why was I right / wrong?'; b.disabled = !!done; }
+  else if (s.cur.revealed) { b.textContent = 'Got it 👍'; b.disabled = true; }
+  else if (s.cur.confirming) { b.textContent = 'Reveal it (no points)'; b.disabled = false; }
+  else { b.textContent = s.cur.hinted ? 'Just tell me the answer 🏳️' : 'Give me a hint 🙏'; b.disabled = false; }
+}
+function openPhone() {
   $('pui').classList.add('on'); $('mascot').classList.add('hide');
-  const now = new Date(); $('pclock').textContent = now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-  if (lastBrief !== s.n) { bubble('sep', `Brief ${s.n + 1} · ${s.cur.co}`); lastBrief = s.n; }
-  s.hints++;
+  $('pclock').textContent = new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  syncPhone();
+}
+async function askHint() {
+  phoneSep(); s.hints++; s.cur.hinted = true;
   bubble('mu', ASKS[Math.min(s.hints - 1, ASKS.length - 1)]);
   const line = s.hints <= ROASTS.length ? ROASTS[s.hints - 1] : `Hint #${s.hints}. I stopped counting. Kidding, I counted.`;
   document.querySelectorAll('.row').forEach(r => r.classList.remove('hl'));
   s.cur.key.forEach(i => { const r = $('r' + i); if (r) restart(r, 'hl'); });
   await sleep(500);
   await stream(line, s.cur.hint);
+}
+function lesson(sc) {
+  const parts = [`The textbook call is ${sc.answers[sc.correct[0]]}${sc.correct.length > 1 ? ` (${sc.correct.slice(1).map(i => sc.answers[i]).join(' or ')} is also defensible)` : ''}.`, sc.why];
+  if (sc.trap) parts.push(`The row that matters: ${sc.trap.label} = "${sc.trap.value}". ${sc.trap.why}`);
+  else if (sc.stats.length > 2) parts.push(`Nothing in the stock file changes the picture here: no trap this time.`);
+  if (sc.combo) parts.push(`Second event in play: ${sc.combo.why}${sc.correct.length > 1 ? ' The two pull in opposite directions, which is why more than one answer works.' : ''}`);
+  return parts.join(' ');
+}
+const REVEAL_ASKS = ['just tell me the answer', 'i give up', 'answer pls 🏳️', 'ok what is it'];
+const REVEAL_LINES = ['Fine. Answer coming. This one won\'t count.', 'White flag accepted. Practice round.', 'I\'ll teach you this one. No points though.'];
+const WARN_LINES = ['Heads up.', 'Before I spill it…', 'Hold on.'];
+async function warnReveal() {
+  phoneSep(); s.cur.confirming = true;
+  bubble('mu', pick(REVEAL_ASKS));
+  syncPhone(); $('pask').disabled = true; $('pno').disabled = true;
+  await sleep(300);
+  await stream(pick(WARN_LINES), 'This burns my usage tokens, and a revealed brief won\'t count toward your score, P&L or promotion. Still want the answer?');
+  $('pask').disabled = false; $('pno').disabled = false;
+}
+$('pno').onclick = async () => {
+  if (!s.cur || streaming) return;
+  s.cur.confirming = false; bubble('mu', 'nah, i\'ll try');
+  syncPhone(); await sleep(300);
+  await stream('Respect.', 'Look at the rows I highlighted in the stock file, then make your call.');
 };
+async function reveal() {
+  const c = s.cur; phoneSep(); c.revealed = true; s.hints++; s.reveals = (s.reveals || 0) + 1;
+  bubble('mu', 'yes, reveal it');
+  document.querySelectorAll('.ans button').forEach((b, i) => b.classList.toggle('shown', i === c.correct[0]));
+  await sleep(400);
+  await stream(pick(REVEAL_LINES), lesson(c.sc) + ' Pick it to move on. This brief won\'t touch your score.');
+}
+async function explain() {
+  const c = s.cur, r = c.res, sc = c.sc; phoneSep(); c.explained = true;
+  bubble('mu', pick(EXPLAIN_ASKS));
+  const kind = r.best && r.mkt ? 'best' : r.ok && r.mkt ? 'partial' : r.ok ? 'unlucky' : r.mkt ? 'wrong' : 'lucky';
+  const parts = [`You said ${sc.answers[r.pick]}.`, lesson(sc)];
+  if (!r.mkt || !r.best) parts.push(sc.outcome.followed ? 'And the market did what the textbook said.' : `The market went the other way: ${sc.outcome.text}`);
+  await sleep(400);
+  await stream(pick(VERDICT[kind]), parts.join(' '));
+}
+async function phoneAction() {
+  if (!s.cur || streaming) return;
+  if (s.cur.res) { if (!s.cur.explained && !s.cur.revealed) await explain(); }
+  else if (s.cur.revealed) return;
+  else if (s.cur.confirming) { s.cur.confirming = false; await reveal(); }
+  else if (s.cur.hinted) await warnReveal();
+  else await askHint();
+  syncPhone();
+}
+$('mascot').onclick = async () => {
+  if (!s.cur) return;
+  openPhone();
+  if (streaming) return;
+  // first tap on a brief does the obvious thing: a hint before you answer, an explanation after
+  if ((s.cur.res && !s.cur.explained && !s.cur.revealed) || (!s.cur.res && !s.cur.hinted)) await phoneAction();
+};
+$('pask').onclick = phoneAction;
 $('pclose').onclick = () => { $('pui').classList.remove('on'); $('mascot').classList.remove('hide'); };
 
 /* ---------- player name + scores: shared db when available, else this device ---------- */
@@ -1024,6 +1139,19 @@ showName();
     if (snap.exists && snap.data().name) { s.name = snap.data().name; LS.set('td-name', s.name); showName(); hud(); }
   } catch (e) { db = null; }
 })();
+/* ---------- shared board on Supabase (Vercel build) ---------- */
+let sb = null, sbUid = null;
+const sbReady = (async () => {
+  try {
+    if (db || !window.SB_CFG || !window.supabase || !window.supabase.createClient) return;
+    const client = window.supabase.createClient(window.SB_CFG.url, window.SB_CFG.key);
+    let { data: { session } } = await client.auth.getSession();
+    if (!session) { const r = await client.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
+    sb = client; sbUid = session.user.id;
+    const { data } = await sb.from('scores').select('name').eq('id', sbUid).maybeSingle();
+    if (data && data.name && !s.name) { s.name = data.name; LS.set('td-name', s.name); showName(); hud(); }
+  } catch (e) { sb = null; }
+})();
 async function saveScore() {
   const entry = { name: s.name, month: MONTH, best: s.desk || 0, lastPnl: s.pnl, bestRank: RANKS[s.rank], updated: Date.now() };
   if (db && uid) {
@@ -1034,6 +1162,16 @@ async function saveScore() {
       await ref.set(entry);
       return 'shared';
     } catch (e) { /* fall through to local */ }
+  }
+  await sbReady;
+  if (sb && sbUid) {
+    try {
+      const { data: old } = await sb.from('scores').select('month,best,best_rank,sessions').eq('id', sbUid).maybeSingle();
+      const row = { id: sbUid, name: s.name, month: MONTH, best: entry.best, best_rank: entry.bestRank, sessions: (old && old.sessions || 0) + 1, updated_at: new Date().toISOString() };
+      if (old && old.month === MONTH && old.best >= row.best) { row.best = old.best; row.best_rank = old.best_rank; }
+      const { error } = await sb.from('scores').upsert(row);
+      if (!error) { LS.set('td-board', []); return 'shared'; }
+    } catch (e) { /* fall back to this device */ }
   }
   const mine = LS.get('td-board', []).filter(x => x.month === MONTH);
   const old = mine.find(x => x.name === s.name);
@@ -1049,13 +1187,20 @@ const RIVALS = [
   { name: 'Intern #47', best: 40000, bestRank: 'Intern' },
   { name: 'Panic Seller Pinto', best: -60000, bestRank: 'Intern' }
 ].map(r => ({ ...r, bot: true }));
-const withRivals = rows => [...rows, ...RIVALS].sort((a, b) => b.best - a.best).slice(0, 10);
+const withRivals = rows => [...rows.slice(0, 10), ...RIVALS.slice(0, Math.max(0, 10 - rows.length))].sort((a, b) => b.best - a.best).slice(0, 10);
 async function loadBoard() {
   if (db) {
     try {
       const q = await db.collection('scores').limit(300).get();
       const rows = q.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.month === MONTH && typeof r.best === 'number');
       return { rows: withRivals(rows), shared: true };
+    } catch (e) {}
+  }
+  await sbReady;
+  if (sb) {
+    try {
+      const { data, error } = await sb.from('scores').select('id,name,best,best_rank,month').eq('month', MONTH).order('best', { ascending: false }).limit(50);
+      if (!error && data) return { rows: withRivals(data.map(r => ({ id: r.id, name: r.name, best: r.best, bestRank: r.best_rank }))), shared: true, sbShared: true };
     } catch (e) {}
   }
   const rows = withRivals(LS.get('td-board', []).filter(r => r.month === MONTH));
@@ -1118,25 +1263,25 @@ $('bye').onclick = async () => {
   await sleep(700);
   $('eName').textContent = s.name || 'You';
   { const nb = s.n + (s.busy ? 1 : 0); $('eRank').textContent = `Reached ${RANKS[s.rank]} · ${nb} brief${nb === 1 ? '' : 's'}`; }
-  $('eTot').textContent = money(s.pnl); $('eTot').style.color = s.pnl < 0 ? 'var(--bad)' : s.pnl < THRESHOLD ? '#b45309' : '#16a34a';
-  $('eD').textContent = money(s.desk || 0); $('eR').textContent = s.right; $('eW').textContent = s.wrong; $('eH').textContent = s.hints;
+  const sc = s.desk || 0; $('eTot').textContent = money(sc); $('eTot').style.color = sc < 0 ? 'var(--bad)' : sc < THRESHOLD ? '#b45309' : '#16a34a';
+  $('eP').textContent = money(s.pnl); $('eR').textContent = s.right; $('eW').textContent = s.wrong; $('eH').textContent = s.hints; $('eRv').textContent = s.reveals || 0;
   $('eMo').textContent = MONTH_LABEL + ' · ranked by quality of calls';
   $('eBoard').innerHTML = Array.from({ length: 10 }, (_, i) => {
     const r = rows[i];
     if (!r) return `<li class="empty"><span>${i + 1}</span><span class="n">Vacant. Apply within.</span><span></span></li>`;
-    const me = !r.bot && ((shared && r.id === uid) || (!shared && r.name === s.name));
+    const me = !r.bot && ((shared && (r.id === uid || (sbUid && r.id === sbUid))) || (!shared && r.name === s.name));
     return `<li class="${me ? 'me' : ''}"><span>${i + 1}</span><span class="n">${esc(r.name || 'Someone')} · ${esc(r.bestRank || '')}${r.bot ? ' <i class="bot">bot</i>' : ''}</span><span class="m">${esc(money(r.best))}</span></li>`;
   }).join('');
-  $('eSrc').textContent = (shared ? 'Shared board: everyone who plays this page' : 'Your scores are saved on this device') + '. Bots are fictional rivals.';
+  $('eSrc').textContent = (shared ? 'Shared board: everyone who plays the game' : 'Your scores are saved on this device') + '. Bots are fictional rivals.';
   $('end').classList.add('on');
-  const pool = s.pnl < 0 ? END_ROAST.neg : s.pnl < THRESHOLD ? END_ROAST.low : END_ROAST.ok;
+  const pool = sc < 0 ? END_ROAST.neg : sc < THRESHOLD ? END_ROAST.low : END_ROAST.ok;
   const line = pick(pool); $('eV').textContent = '';
   for (const w of line.split(' ')) { $('eV').textContent += ($('eV').textContent ? ' ' : '') + w; await sleep(60 + Math.random() * 80); }
 };
 $('again').onclick = () => {
   $('end').classList.remove('on');
   clearTimeout(promoT);
-  Object.assign(s, { ending: false, pnl: 0, desk: 0, rank: 0, n: 0, busy: false, order: [], cur: null, hints: 0, right: 0, wrong: 0 });
+  Object.assign(s, { ending: false, reveals: 0, pnl: 0, desk: 0, rank: 0, n: 0, busy: false, order: [], cur: null, hints: 0, right: 0, wrong: 0 });
   $('pmsgs').innerHTML = ''; lastBrief = -1;
   $('desk').dataset.r = 0; decor(false);
   $('desk').classList.remove('off'); $('room').classList.remove('dim'); $('mascot').classList.remove('hide');
