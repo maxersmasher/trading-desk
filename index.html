@@ -949,10 +949,18 @@ $('brief').addEventListener('click', e => {
   setTimeout(hud, 300);
 });
 
+function slapNote(text, delay = 0) {
+  const brief = s.n;
+  setTimeout(() => {
+    if (s.n !== brief || !s.busy) return;            // player already moved on
+    const n = document.createElement('div'); n.className = 'note'; n.textContent = text; $('briefScr').append(n);
+    setTimeout(() => { n.style.transition = 'opacity .4s, transform .4s'; n.style.opacity = '0'; n.style.transform += ' translateY(-20px)'; setTimeout(() => n.remove(), 450); }, 3500);
+  }, delay);
+}
 function luck(amt) {
   floatText((amt > 0 ? '+' : '−') + money(Math.abs(amt)), '#fbbf24');
   glow(amt > 0 ? 'g' : 'r');
-  if (amt < 0) { const n = document.createElement('div'); n.className = 'note'; n.textContent = pick(['Right call. Market disagreed. Happens.', 'Process good. Outcome meh.', 'Not your fault. Still your P&L.']); $('briefScr').append(n); }
+  if (amt < 0) slapNote(pick(['Right call. Market disagreed. Happens.', 'Process good. Outcome meh.', 'Not your fault. Still your P&L.']));
   else setTimeout(() => cowWalk('look'), 600);
 }
 function floatText(t, col) { const d = document.createElement('div'); d.className = 'float'; d.textContent = t; d.style.color = col; document.body.append(d); setTimeout(() => d.remove(), 1600); }
@@ -973,7 +981,7 @@ function lose() {
   setTimeout(() => { restart($('phone'), 'buzz'); restart($('brr'), 'on'); }, 500);
   setTimeout(() => { $('callT').textContent = pick(BOSS_LINES); $('call').classList.add('on'); }, 1300);
   setTimeout(() => $('call').classList.remove('on'), 4600);
-  setTimeout(() => { const n = document.createElement('div'); n.className = 'note'; n.textContent = pick(NOTES); $('briefScr').append(n); }, 2000);
+  slapNote(pick(NOTES), 2000);
 }
 
 let promoT = 0;
