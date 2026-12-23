@@ -925,7 +925,9 @@ $('stats').addEventListener('click', e => {
 $('brief').addEventListener('click', e => {
   const btn = e.target.closest('.ans button'); if (!btn || s.busy) return;
   s.busy = true;
-  const pickI = +btn.dataset.i, ok = s.cur.correct.includes(pickI), mv = s.cur.outcome.moved;
+  const pickI = +btn.dataset.i, ok = s.cur.correct.includes(pickI);
+  if (!s.cur.revealed) limitBadLuck(ok);
+  const mv = s.cur.outcome.moved;
   // market "followed" you if it followed the textbook (for a right call) or moved your way (for a wrong one)
   const mkt = ok ? s.cur.outcome.followed : !((pickI === 0 && mv === 'up') || (pickI === 2 && mv === 'down') || (pickI === 1 && !s.cur.outcome.followed && mv !== 'flat' && Math.random() < 0.5));
   document.querySelectorAll('.ans button').forEach((b, i) => { b.disabled = true; if (s.cur.correct.includes(i)) b.classList.add('right'); });
@@ -953,6 +955,20 @@ $('brief').addEventListener('click', e => {
   if (target > s.rank) { s.rank = target; clearTimeout(promoT); promoT = setTimeout(promote, 1600); }
   setTimeout(hud, 300);
 });
+
+// Bad luck on a right call is capped: after one (or after a wrong call), the next few right calls are safe
+const SAFE_AFTER_UNLUCKY = 3, SAFE_AFTER_WRONG = 1;
+function limitBadLuck(ok) {
+  const o = s.cur.outcome;
+  if (!ok) { s.safe = Math.max(s.safe || 0, SAFE_AFTER_WRONG); return; }
+  if (s.safe > 0) {
+    s.safe--;
+    if (!o.followed) {
+      const sc = s.cur.sc.score, dir = sc > 0 ? 'up' : sc < 0 ? 'down' : 'flat';
+      Object.assign(o, { followed: true, moved: dir, text: dir === 'flat' ? 'The stock drifted sideways, as expected.' : `The stock went ${dir}, as the textbook says.` });
+    }
+  } else if (!o.followed) s.safe = SAFE_AFTER_UNLUCKY;
+}
 
 function slapNote(text, delay = 0) {
   const brief = s.n;
@@ -1298,7 +1314,7 @@ $('bye').onclick = async () => {
 $('again').onclick = () => {
   $('end').classList.remove('on');
   clearTimeout(promoT);
-  Object.assign(s, { ending: false, reveals: 0, pnl: 0, desk: 0, rank: 0, n: 0, busy: false, order: [], cur: null, hints: 0, right: 0, wrong: 0 });
+  Object.assign(s, { ending: false, safe: 0, reveals: 0, pnl: 0, desk: 0, rank: 0, n: 0, busy: false, order: [], cur: null, hints: 0, right: 0, wrong: 0 });
   $('pmsgs').innerHTML = ''; lastBrief = -1;
   $('desk').dataset.r = 0; decor(false);
   $('desk').classList.remove('off'); $('room').classList.remove('dim'); $('mascot').classList.remove('hide');
