@@ -217,6 +217,9 @@ button{font:inherit;cursor:pointer}
       <div class="mon"><div class="bezel"><div class="scr" id="statScr" style="overflow-y:auto"><h3>Stock file</h3><div id="stats"></div></div></div><div class="stand"></div><div class="foot"></div></div>
     </div>
     <div class="surface"></div>
+    <button id="logon" aria-label="Log on and start work"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8M6.3 6.6a8 8 0 1 0 11.4 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span id="logonT">Log on</span></button>
+    <div class="mtabs" id="mtabs" role="tablist" aria-label="Switch screen"><button data-m="0">Chart</button><button data-m="1" class="on">Brief</button><button data-m="2">File</button></div>
+    <div class="swipe" id="swipe" aria-hidden="true"><div class="hand">👆</div><div class="trail"></div><span>Swipe to switch screens</span></div>
 
 <style>
 /* 1. day turns to night as the shift goes on (--dusk 0→1) */
@@ -245,7 +248,7 @@ button{font:inherit;cursor:pointer}
 /* 5. breaking news on the ticker */
 .ticker .breaking{position:absolute;inset:0;display:flex;animation:none;align-items:center;gap:10px;padding-left:8px;background:#06090f;color:#fff;font:800 13px/26px "JetBrains Mono",monospace;white-space:nowrap;overflow:hidden;clip-path:inset(0 100% 0 0);transition:clip-path .45s ease}
 .ticker .breaking.on{clip-path:inset(0 0 0 0)}
-.breaking em{font-style:normal;padding:0 8px;background:#dc2626;border-radius:3px;line-height:20px;animation:blink 1s steps(2) infinite}
+.breaking em{flex:none;font-style:normal;padding:0 8px;background:#dc2626;border-radius:3px;line-height:20px;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{background:#7f1d1d}}
 .breaking span{overflow:hidden;text-overflow:ellipsis}
 .props{position:absolute;left:0;right:0;bottom:0;height:22%;z-index:3;pointer-events:none}
@@ -414,8 +417,83 @@ button{font:inherit;cursor:pointer}
 .eom li.empty{background:#6d4429;color:#c9a97f;box-shadow:none;font-weight:600}
 .eom .src{margin-top:10px;font-size:12px;color:#c9a97f;text-align:center}
 .report .btns{grid-column:1/-1;padding:14px;border-top:2px dashed #d8ccb8}
-@media(max-width:700px){.report{grid-template-columns:1fr}.slip{border-right:0;border-bottom:2px dashed #d8ccb8}.eom{border-radius:0}}
+@media(max-width:700px){.report .btns{position:sticky;bottom:0;z-index:2;background:#fbf9f5;border-radius:0 0 18px 18px;box-shadow:0 -8px 16px #0000001a}.report{grid-template-columns:1fr}.slip{border-right:0;border-bottom:2px dashed #d8ccb8}.eom{border-radius:0}}
 </style>
+<style>
+/* disclaimer card shown for ~3s when a shift starts */
+#disc{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;background:#0b0f1ae6;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+#disc.on{opacity:1;visibility:visible;transition:opacity .35s}
+#disc .dcard{max-width:420px;padding:22px 22px 18px;border-radius:18px;background:#fbf9f5;color:var(--ink);text-align:center;box-shadow:0 30px 60px #000a}
+#disc h2{margin:0 0 6px;font-size:20px}
+#disc p{margin:0 0 6px;color:#4b5563;font-size:15px}
+#disc .bar{height:4px;margin-top:14px;border-radius:2px;background:#e2dccf;overflow:hidden}
+#disc .bar i{display:block;height:100%;width:100%;background:var(--ink);transform-origin:left;transform:scaleX(0)}
+#disc.on .bar i{animation:dbar 3s linear forwards}
+@keyframes dbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+#disc small{display:block;margin-top:8px;color:#8a8273;font-size:12px}
+
+/* ===== phones: zoomed-out office view ("roomv") with a Log on button, and zoom in/out transitions ===== */
+#logon{display:none}
+@media(max-width:760px){
+  #desk.roomv .dec.show{display:block!important}
+  #desk.roomv .win{top:3%;width:88%;height:26%;border-width:8px}
+  #desk.roomv .win .stuck{display:flex!important;transform:scale(.62);transform-origin:top left}
+  #desk.roomv .board{top:4%;width:88%;height:22%}
+  #desk.roomv .board i{transform:scale(.78);transform-origin:top left}
+  #desk.roomv .board i.buff{width:100px;min-height:66px;font-size:8.5px}
+  #desk.roomv .board i.pup{width:72px;height:64px}
+  #desk.roomv .wb{top:33%;right:5%;width:34%}
+  #desk.roomv .shelf{top:31%;left:5%;width:24%}
+  #desk.roomv .frame{top:33%;left:36%;right:auto;width:22%}
+  #desk.roomv .art{top:31%;left:34%;width:22%}
+  #desk.roomv[data-r="5"] .frame{top:47%;left:auto;right:7%;width:20%}
+  #desk.roomv .lamp{left:4%;bottom:21%;width:44px;z-index:3}
+  #desk.roomv .plant{left:auto;right:4%;bottom:21%;width:40px;z-index:3}
+  #desk.roomv .trophy{right:auto;left:18%;bottom:21%;width:34px;z-index:3}
+  #desk.roomv .monitors{top:auto;bottom:22%;overflow:hidden;scroll-snap-type:none;justify-content:center;align-items:flex-end;padding:0 18%;gap:6px}
+  #desk.roomv .mon,#desk.roomv .mon.mid{flex:1 1 0;max-width:none;scroll-snap-align:none}
+  #desk.roomv .mon.mid{flex-grow:1.2}
+  #desk.roomv .bezel{padding:4px;border-radius:6px}
+  #desk.roomv .scr{height:64px;padding:0;background:radial-gradient(circle at 50% 40%,#1e3a5f,#0b1220)}
+  #desk.roomv .scr>*{visibility:hidden}
+  #desk.roomv .scr::after{content:'';position:absolute;inset:30% 22%;border-radius:3px;background:repeating-linear-gradient(#7dd3fc55 0 3px,transparent 3px 8px)}
+  #desk.roomv .stand{height:16px}
+  #desk.roomv .kb,#desk.roomv .mouse,#desk.roomv .papers{display:block}
+  #desk.roomv .kb{display:none!important}
+  #desk.roomv .mug{right:7%}
+  #desk.roomv .mouse{left:calc(50% + 20%);bottom:60%;width:12px;height:18px}
+  #desk.roomv .papers{left:8%;bottom:54%;width:42px;height:28px}
+  #desk.roomv .mtabs,#desk.roomv .swipe,#desk.roomv .pwr,#desk.roomv .cow{display:none!important}
+  #desk.roomv~#mascot{opacity:0!important;pointer-events:none;transition-delay:0s!important}
+  #logon{position:absolute;left:50%;bottom:calc(22% * .48);translate:-50% 0;z-index:6;display:none;align-items:center;gap:7px;padding:0 16px 0 6px;min-height:42px;border:0;border-radius:999px;background:#16a34a;color:#fff;font:900 15px Nunito,sans-serif;white-space:nowrap;box-shadow:0 6px 0 #14532d,0 0 0 0 #4ade8099;animation:logonPulse 1.8s ease-out infinite}
+  #logon svg{width:30px;height:30px;padding:6px;border-radius:50%;background:#0f7a35}
+  #logon:active{transform:translateY(4px);box-shadow:0 2px 0 #14532d}
+  #desk.roomv #logon{display:flex}
+  .room.zoomIn{transform:scale(2.6);opacity:0;transition:transform .65s cubic-bezier(.6,0,.7,.4),opacity .3s ease .38s;transform-origin:50% 72%}
+  .room.zoomOut{animation:roomOut .75s cubic-bezier(.2,.7,.3,1)}
+  .room.fadeIn{animation:roomIn .45s ease}
+}
+@keyframes logonPulse{70%,100%{box-shadow:0 6px 0 #14532d,0 0 0 16px #4ade8000}}
+@keyframes roomOut{from{transform:scale(2.6);opacity:0;transform-origin:50% 72%}to{transform:none;opacity:1}}
+@keyframes roomIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+/* phones: one-time swipe hint + tabs showing which monitor you're on */
+.mtabs,.swipe{display:none}
+@media(max-width:760px){
+  .mtabs{position:absolute;left:50%;bottom:calc(20% + 6px);translate:-50% 0;z-index:3;display:flex;gap:4px;padding:4px;border-radius:999px;background:#141a26e6;box-shadow:0 4px 12px #0005}
+  .mtabs button{min-height:30px;padding:0 12px;border:0;border-radius:999px;background:none;color:#9aa6bb;font:800 12.5px Nunito,sans-serif}
+  .mtabs button.on{background:var(--glow);color:#04121c}
+  .swipe{position:absolute;left:0;right:0;bottom:calc(20% + 40px);z-index:5;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;opacity:0;transition:opacity .4s}
+  .swipe.on{opacity:1}
+  .swipe .hand{font-size:44px;filter:drop-shadow(0 4px 6px #0008);animation:swipeHand 1.6s ease-in-out infinite}
+  .swipe span{padding:6px 14px;border-radius:999px;background:#141a26;color:#fff;font:800 14px Nunito,sans-serif;box-shadow:0 6px 16px #0006}
+  .swipe .trail{position:relative;width:150px;height:4px;border-radius:2px;background:#ffffff40;overflow:hidden}
+  .swipe .trail::after{content:'';position:absolute;inset:0;width:40%;border-radius:2px;background:#fff;animation:swipeTrail 1.6s ease-in-out infinite}
+}
+@keyframes swipeHand{0%,100%{transform:translateX(55px) rotate(-8deg)}50%{transform:translateX(-55px) rotate(8deg)}}
+@keyframes swipeTrail{0%,100%{transform:translateX(150%)}50%{transform:translateX(0)}}
+
+</style>
+<div id="disc" role="dialog" aria-modal="true" aria-labelledby="discT"><div class="dcard"><h2 id="discT">Before your shift</h2><p>Every company, country, leader and headline here is fictional.</p><p>This is a learning game, <b>not trading or investment advice</b>. Real markets are messier.</p><div class="bar"><i></i></div><small>Tap anywhere to skip</small></div></div>
 <div class="modal" id="ask" role="dialog" aria-modal="true" aria-labelledby="askT"><div class="card confirm"><h2 id="askT">Clock out?</h2><p>Your P&amp;L gets locked in and goes on the Employee of the Month board.</p><div class="btns"><button id="stay">Keep working</button><button class="go" id="bye">Clock out</button></div></div></div>
 <div class="modal" id="end" role="dialog" aria-modal="true" aria-labelledby="endT"><div class="card report">
   <div class="slip"><h2 id="endT">SHIFT REPORT</h2><div class="who2" id="eName">You</div><div id="eRank" style="color:#8a8273;font-weight:700"></div>
@@ -802,7 +880,7 @@ function loadBrief() {
   ['chartScr', 'briefScr', 'statScr'].forEach(id => restart($(id), 'swap'));
   drawChart(b.trend, s.n + 3);
   hud();
-  if (innerWidth <= 760) $('mons').children[1].scrollIntoView({ inline: 'center', behavior: 'smooth' });
+  if (innerWidth <= 760) showMon(1);
 }
 
 $('stats').addEventListener('click', e => {
@@ -871,15 +949,18 @@ function promote() {
 }
 $('bossOk').onclick = () => {
   $('boss').classList.add('out');
+  const phone = isPhone();
   setTimeout(() => {
     $('boss').classList.remove('on', 'out');
+    if (phone) { $('logonT').textContent = 'Back to work'; toRoom(); }
     $('room').classList.add('dim');
     setTimeout(() => {
       $('desk').dataset.r = s.rank; hud();
       const got = decor(true);
       $('room').classList.remove('dim');
       if (got.length) { const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `Office upgrade: <em>${got.join(' · ')}</em>`; document.body.append(t); setTimeout(() => t.remove(), 3000); }
-    }, 550);
+      if (phone) { clearTimeout(backT); backT = setTimeout(toWork, 5200); }
+    }, phone ? 900 : 550);
   }, 450);
 };
 
@@ -982,13 +1063,54 @@ async function loadBoard() {
 }
 $('who').addEventListener('submit', e => { e.preventDefault(); $('start').click(); });
 
+/* ---------- phones: swipe hint + screen tabs ---------- */
+// scroll only the monitor strip sideways (scrollIntoView also nudged the whole room up)
+function showMon(i) { const m = $('mons'), c = m.children[i]; m.scrollTo({ left: c.offsetLeft - (m.clientWidth - c.offsetWidth) / 2, behavior: 'smooth' }); }
+const isPhone = () => innerWidth <= 760;
+function setTab() {
+  const m = $('mons'), mid = m.scrollLeft + m.clientWidth / 2;
+  let best = 0, bd = 1e9;
+  [...m.children].forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+  document.querySelectorAll('#mtabs button').forEach((b, i) => b.classList.toggle('on', i === best));
+}
+/* ---------- phones: office view <-> work view ---------- */
+let viewT = 0, backT = 0;
+function toRoom() {
+  if (!isPhone()) return;
+  const r = $('room'); r.classList.remove('zoomIn', 'fadeIn');
+  $('desk').classList.add('roomv'); restart(r, 'zoomOut');
+  $('pui').classList.remove('on');
+}
+function toWork() {
+  clearTimeout(backT);
+  if (!$('desk').classList.contains('roomv')) return;
+  const r = $('room'); r.classList.remove('zoomOut'); void r.offsetWidth; r.classList.add('zoomIn');
+  clearTimeout(viewT);
+  viewT = setTimeout(() => {
+    $('desk').classList.remove('roomv'); r.classList.remove('zoomIn');
+    restart(r, 'fadeIn');
+    document.querySelectorAll('.scr').forEach((el, i) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = `power .55s cubic-bezier(.3,1.4,.5,1) ${i * 0.12}s both`; });
+    if (s.cur && s.cur.trend !== undefined) drawChart(s.cur.trend, s.n + 3);
+    showMon(1); setTab(); maybeSwipeHint(true);
+  }, 650);
+}
+$('logon').onclick = toWork;
+$('mons').addEventListener('scroll', () => { setTab(); hideSwipe(); }, { passive: true });
+$('mtabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { showMon(+b.dataset.m); hideSwipe(); } });
+let swipeT = 0;
+function hideSwipe() { if (!$('swipe').classList.contains('on')) return; $('swipe').classList.remove('on'); clearTimeout(swipeT); LS.set('td-swiped', true); }
+function maybeSwipeHint(now) {
+  if (!isPhone() || LS.get('td-swiped', false)) return;
+  setTimeout(() => { if (!isPhone() || $('desk').classList.contains('roomv')) return; $('swipe').classList.add('on'); swipeT = setTimeout(hideSwipe, 5000); }, now ? 900 : 3400);
+}
+
 /* ---------- log off ---------- */
 $('pwr').onclick = () => { if (s.ending || (s.busy && !$('next'))) return; $('ask').classList.add('on'); $('stay').focus(); };
 $('stay').onclick = () => $('ask').classList.remove('on');
 $('bye').onclick = async () => {
   $('ask').classList.remove('on');
   if (s.ending) return;
-  s.ending = true; clearTimeout(promoT);
+  s.ending = true; clearTimeout(promoT); clearTimeout(backT);
   $('pui').classList.remove('on'); $('mascot').classList.add('hide');
   $('desk').classList.add('off'); $('room').classList.add('dim');
   const where = await saveScore();
@@ -1018,6 +1140,7 @@ $('again').onclick = () => {
   $('pmsgs').innerHTML = ''; lastBrief = -1;
   $('desk').dataset.r = 0; decor(false);
   $('desk').classList.remove('off'); $('room').classList.remove('dim'); $('mascot').classList.remove('hide');
+  if (isPhone()) { $('desk').classList.add('roomv'); $('logonT').textContent = 'Log on'; restart($('room'), 'fadeIn'); }
   document.querySelectorAll('.scr').forEach((el, i) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = `power .55s cubic-bezier(.3,1.4,.5,1) ${i * 0.2}s both`; });
   loadBrief();
 };
@@ -1030,6 +1153,16 @@ $('start').onclick = () => {
     s.name = v; LS.set('td-name', v);
   }
   $('start').disabled = true;
+  showDisclaimer(() => goToDesk());
+};
+function showDisclaimer(done) {
+  const d = $('disc'); let fired = false;
+  const go = () => { if (fired) return; fired = true; d.classList.remove('on'); d.removeEventListener('click', go); clearTimeout(t); done(); };
+  d.classList.add('on'); d.addEventListener('click', go);
+  const t = setTimeout(go, 3000);
+}
+function goToDesk() {
+  if (isPhone()) { $('desk').classList.add('roomv'); $('logonT').textContent = 'Log on'; } else maybeSwipeHint();
   $('office').classList.add('zoom');
   $('desk').classList.add('on');
   loadBrief();
