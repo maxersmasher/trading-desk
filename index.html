@@ -1140,17 +1140,19 @@ showName();
   } catch (e) { db = null; }
 })();
 /* ---------- shared board on Supabase (Vercel build) ---------- */
-let sb = null, sbUid = null;
+let sb = null, sbUid = null, sbErr = '';
+const sbFail = (where, e) => { sbErr = `${where}: ${(e && (e.message || e.code)) || e}`; console.warn('[Trading Desk] shared board', sbErr, e); };
 const sbReady = (async () => {
   try {
-    if (db || !window.SB_CFG || !window.supabase || !window.supabase.createClient) return;
+    if (db || !window.SB_CFG) return;
+    if (!window.supabase || !window.supabase.createClient) { sbFail('load', 'Supabase library did not load'); return; }
     const client = window.supabase.createClient(window.SB_CFG.url, window.SB_CFG.key);
     let { data: { session } } = await client.auth.getSession();
-    if (!session) { const r = await client.auth.signInAnonymously(); if (r.error) throw r.error; session = r.data.session; }
+    if (!session) { const r = await client.auth.signInAnonymously(); if (r.error) { sbFail('sign-in', r.error); return; } session = r.data.session; }
     sb = client; sbUid = session.user.id;
     const { data } = await sb.from('scores').select('name').eq('id', sbUid).maybeSingle();
     if (data && data.name && !s.name) { s.name = data.name; LS.set('td-name', s.name); showName(); hud(); }
-  } catch (e) { sb = null; }
+  } catch (e) { sb = null; sbFail('start', e); }
 })();
 async function saveScore() {
   const entry = { name: s.name, month: MONTH, best: s.desk || 0, lastPnl: s.pnl, bestRank: RANKS[s.rank], updated: Date.now() };
@@ -1171,7 +1173,8 @@ async function saveScore() {
       if (old && old.month === MONTH && old.best >= row.best) { row.best = old.best; row.best_rank = old.best_rank; }
       const { error } = await sb.from('scores').upsert(row);
       if (!error) { LS.set('td-board', []); return 'shared'; }
-    } catch (e) { /* fall back to this device */ }
+      sbFail('save', error);
+    } catch (e) { sbFail('save', e); }
   }
   const mine = LS.get('td-board', []).filter(x => x.month === MONTH);
   const old = mine.find(x => x.name === s.name);
@@ -1201,7 +1204,8 @@ async function loadBoard() {
     try {
       const { data, error } = await sb.from('scores').select('id,name,best,best_rank,month').eq('month', MONTH).order('best', { ascending: false }).limit(50);
       if (!error && data) return { rows: withRivals(data.map(r => ({ id: r.id, name: r.name, best: r.best, bestRank: r.best_rank }))), shared: true, sbShared: true };
-    } catch (e) {}
+      sbFail('load board', error);
+    } catch (e) { sbFail('load board', e); }
   }
   const rows = withRivals(LS.get('td-board', []).filter(r => r.month === MONTH));
   return { rows, shared: false };
@@ -1272,7 +1276,7 @@ $('bye').onclick = async () => {
     const me = !r.bot && ((shared && (r.id === uid || (sbUid && r.id === sbUid))) || (!shared && r.name === s.name));
     return `<li class="${me ? 'me' : ''}"><span>${i + 1}</span><span class="n">${esc(r.name || 'Someone')} · ${esc(r.bestRank || '')}${r.bot ? ' <i class="bot">bot</i>' : ''}</span><span class="m">${esc(money(r.best))}</span></li>`;
   }).join('');
-  $('eSrc').textContent = (shared ? 'Shared board: everyone who plays the game' : 'Your scores are saved on this device') + '. Bots are fictional rivals.';
+  $('eSrc').textContent = (shared ? 'Shared board: everyone who plays the game' : 'Your scores are saved on this device') + '. Bots are fictional rivals.' + (!shared && sbErr ? ` [Shared board error, ${sbErr}]` : '');
   $('end').classList.add('on');
   const pool = sc < 0 ? END_ROAST.neg : sc < THRESHOLD ? END_ROAST.low : END_ROAST.ok;
   const line = pick(pool); $('eV').textContent = '';
