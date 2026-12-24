@@ -17,6 +17,7 @@ Most finance quizzes have one right answer and a fixed question bank. Memorise i
 | 🧠 **500,000+ unique briefs** | A test run of 4 million generated briefs produced 568,609 distinct ones, and the count was still climbing. |
 | 🌍 **14 market events, plus a finance rulebook** | Wars, scams, elections and pandemics, and on top of them: earnings surprises, interest rate and rupee chains, valuation, and market overreactions. |
 | 📈 **Difficulty that climbs with you** | Every brief has a difficulty from 0 to 10. Interns get clear headlines. Partners get three-step chains, raw numbers and red herrings, and have to do the maths. |
+| 🪜 **Ranked and Casual** | Ranked starts everyone at Intern, keeps your rank between shifts, and demotes you if you slip. It resets every month. Casual lets you pick your level and practise freely. |
 | 🏭 **32 sectors** | The same war is great news for a defence company and terrible news for an airline. Who an event hurts or helps is the whole game. |
 | 🪤 **Trap cards** | Many briefs hide one detail in the stock file that can flip the textbook answer: a hedged fuel contract, a deal the regulator may block, a stock that already ran up 140%. Skim and you lose. |
 | 🔀 **Two events at once** | Some briefs stack a second headline on the same sector. When they pull in opposite directions, more than one answer is defensible, just like real life. |

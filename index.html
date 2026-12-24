@@ -108,7 +108,8 @@ button{font:inherit;cursor:pointer}
   <div class="gate">
     <form id="who" class="who" hidden><label for="uname">Name for the Employee of the Month board</label><input id="uname" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Type your name" required><small>Asked once. It sticks.</small></form>
     <div id="hello" class="hello" hidden></div>
-    <button id="start">Start shift →</button>
+    <button id="start"><b>Ranked</b><small id="rkS">Climb from Intern</small></button>
+    <button id="casual" type="button"><b>Casual</b><small>Pick your level</small></button>
   </div>
   <a id="wm" href="https://github.com/maxersmasher" target="_blank" rel="noopener">Aadish · @maxersmasher</a>
   <div class="proto" id="proto">Prototype · sample briefs, placeholder money</div>
@@ -369,7 +370,11 @@ button{font:inherit;cursor:pointer}
 .dots{display:flex;gap:4px;padding:12px 14px}.dots i{width:7px;height:7px;border-radius:50%;background:#9aa3b2;animation:dot 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
 @keyframes dot{40%{transform:translateY(-5px);background:#1d2433}}
 .sep{align-self:center;font-size:11.5px;color:#8a8273;font-weight:700}
-.pbar{display:flex;gap:8px;align-items:center;padding:10px 12px 14px;border-top:1px solid #e2dccf;background:#fbf9f5}
+.pdiff{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 12px 0;background:#fbf9f5;border-top:1px solid #e2dccf;font:700 12px Nunito,sans-serif;color:#6b6455;text-align:center}
+.pdiff[hidden]{display:none}
+.pdiff button{min-height:36px;padding:0 10px;border-radius:999px;border:1px solid #d8d2c6;background:#fff;color:#1d2433;font:700 12.5px Nunito,sans-serif;white-space:nowrap}
+.pdiff button:disabled{opacity:.4;cursor:default}
+.pbar{display:flex;gap:8px;align-items:center;padding:8px 12px 14px;background:#fbf9f5}
 .pask{flex:1;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:#1d2433;color:#fff;font:800 14px Nunito,sans-serif}
 .pask.alt{flex:0 1 auto;background:#ece7dd;color:#1d2433}
 .pask[hidden]{display:none}
@@ -384,6 +389,7 @@ button{font:inherit;cursor:pointer}
     <div class="ptop"><span id="pclock">9:41</span><span>5G ▮▮▮</span></div>
     <div class="phead"><span class="av" aria-hidden="true">C</span><div><b>Claude</b><small id="pstat">online</small></div><button id="pclose" aria-label="Put the phone down">✕</button></div>
     <div class="pmsgs" id="pmsgs" aria-live="polite"></div>
+    <div class="pdiff" id="pdiff"><button id="dEasy" type="button">😵 Too hard</button><span id="dNow" aria-live="polite">Normal</span><button id="dHard" type="button">😴 Too easy</button></div>
     <div class="pbar"><button id="pno" class="pask alt" hidden>Nah, I'll try</button><button id="pask" class="pask">Give me a hint 🙏</button></div>
   </div>
 </div>
@@ -439,6 +445,22 @@ button{font:inherit;cursor:pointer}
 </style>
 <style>
 /* disclaimer card shown for ~3s when a shift starts */
+#levels{position:fixed;inset:0;z-index:20;display:flex;padding:14px;background:#0b0f1ae6;opacity:0;visibility:hidden;overflow:auto;transition:opacity .35s,visibility 0s .35s}
+#levels.on{opacity:1;visibility:visible;transition:opacity .35s}
+#levels .lcard{margin:auto;width:100%;max-width:860px;padding:24px;border-radius:18px;background:#fbf9f5;color:var(--ink);box-shadow:0 30px 60px #000a}
+#levels h2{margin:0;font-size:22px;text-align:center}
+#levels .lsub{margin:4px 0 16px;color:#4b5563;font-size:15px;text-align:center}
+#levels .lopts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#levels .lopts button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:16px;border-radius:14px;border:2px solid #e2dccf;background:#fff;color:var(--ink);font:500 15px/1.4 Nunito,sans-serif;cursor:pointer}
+#levels .lopts button:hover,#levels .lopts button:focus-visible{border-color:var(--ink);outline:none}
+#levels .lopts b{font-size:18px}#levels .lopts i{font-style:normal;font-weight:700;font-size:13px;color:#6b6455}
+#levels .lq{margin:12px 0 10px;flex:1}#levels .lopts em{font-style:normal;font-weight:800}
+@media (max-width:760px){#levels .lcard{padding:16px 14px}#levels h2{font-size:19px}#levels .lsub{margin-bottom:10px;font-size:14px}#levels .lopts{grid-template-columns:1fr;gap:8px}#levels .lopts button{padding:11px 13px;font-size:14px}#levels .lq{margin:6px 0 4px}#levels .lopts b{font-size:16px}}
+#start,#casual{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;padding:4px 26px;line-height:1.15}
+#start b,#casual b{font-size:18px;font-weight:900}#start small,#casual small{font-size:12.5px;font-weight:700;opacity:.85}
+#casual{border:2px solid #1d2433;border-radius:999px;background:#fff;color:#1d2433;white-space:nowrap}
+#casual:hover{background:#ece7dd}#casual:active{transform:translateY(2px)}
+@media(max-width:560px){#start,#casual{width:100%}}
 #disc{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;background:#0b0f1ae6;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
 #disc.on{opacity:1;visibility:visible;transition:opacity .35s}
 #disc .dcard{max-width:420px;padding:22px 22px 18px;border-radius:18px;background:#fbf9f5;color:var(--ink);text-align:center;box-shadow:0 30px 60px #000a}
@@ -511,20 +533,25 @@ button{font:inherit;cursor:pointer}
 @keyframes swipeTrail{0%,100%{transform:translateX(150%)}50%{transform:translateX(0)}}
 
 </style>
+<div id="levels" role="dialog" aria-modal="true" aria-labelledby="lvlT"><div class="lcard"><h2 id="lvlT">Where do you want to start?</h2><p class="lsub">Pick the question that feels right for you. Nothing here affects your rank.</p><div class="lopts">
+<button data-l="beginner"><b>Beginner</b><i>Start as Intern</i><span class="lq">A biscuit company makes ₹320 crore this quarter. Analysts expected ₹250 crore.</span><em>Buy, hold or sell?</em></button>
+<button data-l="intermediate"><b>Intermediate</b><i>Start as Associate</i><span class="lq">The rupee falls 8% against the dollar. You own an airline that only flies within India.</span><em>Buy, hold or sell?</em></button>
+<button data-l="advanced"><b>Advanced</b><i>Start as VP</i><span class="lq">A ₹20,000 crore company falls 12% after a factory explosion. It loses ₹150 crore of profit a year for 3 years. Insurance pays ₹200 crore.</span><em>Buy, hold or sell?</em></button>
+</div></div></div>
 <div id="disc" role="dialog" aria-modal="true" aria-labelledby="discT"><div class="dcard"><h2 id="discT">Before your shift</h2><p>Every company, country, leader and headline here is fictional.</p><p>This is a learning game, <b>not trading or investment advice</b>. Real markets are messier.</p><div class="bar"><i></i></div><small>Tap anywhere to skip</small></div></div>
-<div class="modal" id="ask" role="dialog" aria-modal="true" aria-labelledby="askT"><div class="card confirm"><h2 id="askT">Clock out?</h2><p>Your score gets locked in and goes on the Employee of the Month board.</p><div class="btns"><button id="stay">Keep working</button><button class="go" id="bye">Clock out</button></div></div></div>
+<div class="modal" id="ask" role="dialog" aria-modal="true" aria-labelledby="askT"><div class="card confirm"><h2 id="askT">Clock out?</h2><p>Your score and rank are kept for your next Ranked shift. Casual shifts don't count.</p><div class="btns"><button id="stay">Keep working</button><button class="go" id="bye">Clock out</button></div></div></div>
 <div class="modal" id="end" role="dialog" aria-modal="true" aria-labelledby="endT"><div class="card report">
   <div class="slip"><h2 id="endT">SHIFT REPORT</h2><div class="who2" id="eName">You</div><div id="eRank" style="color:#8a8273;font-weight:700"></div>
     <div class="tot" id="eTot">₹0</div><div style="color:#8a8273;font-weight:700;margin-bottom:6px">Score · luck removed</div>
-    <div class="kv"><span>P&amp;L (luck included)</span><span id="eP">₹0</span></div><div class="kv"><span>Right calls</span><span id="eR">0</span></div><div class="kv"><span>Wrong calls</span><span id="eW">0</span></div><div class="kv"><span>Hints begged for</span><span id="eH">0</span></div><div class="kv"><span>Answers revealed</span><span id="eRv">0</span></div>
+    <div class="kv"><span>This shift</span><span id="eShift">₹0</span></div><div class="kv"><span>P&amp;L (luck included)</span><span id="eP">₹0</span></div><div class="kv"><span>Right calls</span><span id="eR">0</span></div><div class="kv"><span>Wrong calls</span><span id="eW">0</span></div><div class="kv"><span>Hints begged for</span><span id="eH">0</span></div><div class="kv"><span>Answers revealed</span><span id="eRv">0</span></div>
     <div class="verdict2"><small>Claude · just now</small><span id="eV"></span></div></div>
   <div class="eom"><h3>Employee of the Month</h3><div class="mo" id="eMo"></div><ol id="eBoard"></ol><div class="src" id="eSrc"></div></div>
-  <div class="btns"><button class="go" id="again">Start a new shift</button></div>
+  <div class="btns"><button class="go" id="again">Start a new shift</button><button id="swap" type="button">Change mode</button></div>
 </div></div>
 
 <div id="boss" role="dialog" aria-modal="true" aria-labelledby="bossT">
   <div class="bossbox">
-    <svg viewBox="0 0 160 220" aria-hidden="true"><rect x="30" y="120" width="100" height="100" rx="26" fill="#2f3a52"/><path d="M80 122l-12 18 12 70 12-70z" fill="#ef4444"/><path d="M62 120h36l-18 16z" fill="#f3efe7"/><circle cx="80" cy="80" r="44" fill="#e8b48a"/><path d="M38 70c4-34 80-38 86 0-10-12-30-16-44-16S46 58 38 70z" fill="#3a2a20"/><circle cx="64" cy="84" r="5" fill="#1d2433"/><circle cx="96" cy="84" r="5" fill="#1d2433"/><path d="M62 102q18 16 36 0" stroke="#1d2433" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M54 72l16-4M90 68l16 4" stroke="#3a2a20" stroke-width="5" stroke-linecap="round"/><path d="M130 150l22-30" stroke="#e8b48a" stroke-width="12" stroke-linecap="round"/><path d="M146 108l10 4-4 14" stroke="#e8b48a" stroke-width="7" stroke-linecap="round" fill="none"/></svg>
+    <svg viewBox="0 0 160 220" aria-hidden="true"><rect x="30" y="120" width="100" height="100" rx="26" fill="#2f3a52"/><path d="M80 122l-12 18 12 70 12-70z" fill="#ef4444"/><path d="M62 120h36l-18 16z" fill="#f3efe7"/><circle cx="80" cy="80" r="44" fill="#e8b48a"/><path d="M38 70c4-34 80-38 86 0-10-12-30-16-44-16S46 58 38 70z" fill="#3a2a20"/><circle cx="64" cy="84" r="5" fill="#1d2433"/><circle cx="96" cy="84" r="5" fill="#1d2433"/><path id="bossM" d="M62 102q18 16 36 0" stroke="#1d2433" stroke-width="5" fill="none" stroke-linecap="round"/><path id="bossE" d="M54 72l16-4M90 68l16 4" stroke="#3a2a20" stroke-width="5" stroke-linecap="round"/><path d="M130 150l22-30" stroke="#e8b48a" stroke-width="12" stroke-linecap="round"/><path d="M146 108l10 4-4 14" stroke="#e8b48a" stroke-width="7" stroke-linecap="round" fill="none"/></svg>
     <div class="bubble"><h2 id="bossT">Brilliant call!</h2><p id="bossP"></p><button id="bossOk">Thanks, boss</button></div>
   </div>
 </div>
@@ -1086,7 +1113,7 @@ button{font:inherit;cursor:pointer}
       const target = Math.floor(rnd() * 3), [lo, hi] = BANDS[Math.max(0, Math.min(5, rank))], roll = rnd();
       let a = lo, b = hi;
       if (roll < 0.2 && lo > 0) { a = Math.max(0, lo - 3); b = lo - 1; } else if (roll > 0.9 && hi < 10) { a = hi + 1; b = Math.min(10, hi + 2); }
-      const from = rank === 0 ? 0.6 : rank === 1 ? 0.35 : rank === 2 ? 0.2 : 0.05; // share of the original event briefs
+      const from = rank === 0 ? 0.12 : rank === 1 ? 0.2 : rank === 2 ? 0.2 : 0.05; // share of the original event briefs
       let last = null;
       for (let k = 0; k < 900; k++) {
         const sc = rnd() < from ? oneScenario() : caseScenario(pick(CASE_IDS));
@@ -1128,7 +1155,21 @@ const END_ROAST = { neg: ['You LOST money. In a pretend office. With hints.', 'N
 const THRESHOLD = 100000;
 // Sample textbook briefs (prototype content, not real market data). stats: [label, value, plain meaning]
 
-let s = { pnl: 0, rank: 0, n: 0, busy: false, order: [], cur: null, hints: 0, right: 0, wrong: 0, name: '' };
+// Casual: pick a level and nudge it from the Claude window. Nothing counts.
+const LEVELS = { beginner: ['Beginner', 0], intermediate: ['Intermediate', 2], advanced: ['Advanced', 3] };
+const tuned = () => s.mode === 'casual' ? Math.max(0, Math.min(5, s.rank + (s.adj || 0))) - s.rank : 0;
+// Ranked: everyone starts as an Intern. Rank and score carry over between shifts until the month ends.
+const DEMOTE_AT = 100000; // how far below your rank's score you can fall before losing it
+const SAME_LIMIT = 4;     // no partial credit once you give the same answer this many times in a row
+function loadRanked() { const r = LS.get('td-ranked', null); return r && r.month === MONTH ? r : { month: MONTH, desk: 0, rank: 0, safe: 0 }; }
+function saveRanked() { if (s.mode === 'ranked') LS.set('td-ranked', { month: MONTH, desk: s.desk, rank: s.rank, safe: s.safe || 0 }); }
+function resetShift(mode) {
+  Object.assign(s, { mode, ending: false, adj: 0, safe: 0, reveals: 0, pnl: 0, desk: 0, rank: 0, n: 0, busy: false, order: [], cur: null, hints: 0, right: 0, wrong: 0, same: 0, lastPick: -1 });
+  if (mode === 'ranked') { const r = loadRanked(); s.desk = r.desk; s.rank = r.rank; s.safe = r.safe; }
+  else s.rank = LEVELS[LS.get('td-level', 'beginner')][1];
+  s.desk0 = s.desk; $('desk').dataset.r = s.rank; decor(false);
+}
+let s = { mode: 'ranked', desk: 0, pnl: 0, rank: 0, n: 0, busy: false, order: [], cur: null, hints: 0, right: 0, wrong: 0, name: '' };
 const money = v => (v < 0 ? '−' : '') + '₹' + Math.abs(v).toLocaleString('en-IN');
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const restart = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
@@ -1146,12 +1187,14 @@ function decor(animate) {
   return got;
 }
 function hud() {
-  $('rank').textContent = RANKS[s.rank];
+  const cas = s.mode === 'casual';
+  $('rank').textContent = cas ? 'Casual' : RANKS[s.rank];
   $('pnl').textContent = money(s.pnl);
   $('pnl').style.color = s.pnl < 0 ? '#fca5a5' : '#e6edf7';
   $('dsk').textContent = money(s.desk || 0); $('dsk').style.color = (s.desk || 0) < 0 ? '#fca5a5' : '#86efac';
-  $('prog').style.width = s.rank >= 5 ? '100%' : Math.max(0, Math.min(100, ((s.desk || 0) - RANK_AT[s.rank]) / (RANK_AT[s.rank + 1] - RANK_AT[s.rank]) * 100)) + '%';
-  $('nextr').textContent = s.rank >= 5 ? 'Top of the ladder' : `Next: ${RANKS[s.rank + 1]} at score ${money(RANK_AT[s.rank + 1])}`;
+  $('prog').style.width = s.rank >= 5 ? '100%' : Math.max(0, Math.min(100, (s.desk - RANK_AT[s.rank]) / (RANK_AT[s.rank + 1] - RANK_AT[s.rank]) * 100)) + '%';
+  $('prog').parentElement.style.visibility = cas ? 'hidden' : '';
+  $('nextr').textContent = cas ? 'Practice, not on the leaderboard' : s.rank >= 5 ? 'Top of the ladder' : `Next: ${RANKS[s.rank + 1]} at score ${money(RANK_AT[s.rank + 1])}`;
   $('lvl').textContent = s.n + 1;
   $('plate').textContent = `${(s.name || 'You').toUpperCase()} · ${RANKS[s.rank].toUpperCase()}`;
 }
@@ -1195,7 +1238,7 @@ function setDusk() { $('desk').style.setProperty('--dusk', Math.min(1, s.n / 8).
 /* ---------- generated scenarios ---------- */
 const GEN = TDGen.make(Math.floor(Math.random() * 1e9));
 function nextBrief() {
-  const sc = GEN.balanced(s.rank);
+  const step = tuned(), sc = GEN.balanced(s.rank + step);
   const txt = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const textbook = sc.correct.map(i => sc.answers[i]).join(' or ');
   let why = `Textbook: <b>${txt(sc.answers[sc.correct[0]])}</b>${sc.correct.length > 1 ? ` (also defensible: ${txt(sc.correct.slice(1).map(i => sc.answers[i]).join(', '))})` : ''}. ${txt(sc.why)}`;
@@ -1262,11 +1305,17 @@ $('brief').addEventListener('click', e => {
   wireAfter();
   // the strongest answer gets full credit; the 'also defensible' one in a tug-of-war gets partial credit
   const best = pickI === s.cur.correct[0];
-  s.pnl += amt; s.desk = (s.desk || 0) + (best ? STEP : ok ? PARTIAL : -LOSS); ok ? s.right++ : s.wrong++;
+  s.pnl += amt; ok ? s.right++ : s.wrong++;
+  s.same = pickI === s.lastPick ? s.same + 1 : 1; s.lastPick = pickI;
+  s.desk += best ? STEP : ok ? (s.same >= SAME_LIMIT ? 0 : PARTIAL) : -LOSS;
+  if (s.mode === 'ranked') s.desk = Math.max(0, s.desk);
   ok && mkt ? win() : !ok && mkt ? lose() : luck(amt);
   restart($('pnl'), 'bump');
-  const target = Math.max(s.rank, RANK_AT.reduce((r, need, i) => (s.desk || 0) >= need ? i : r, 0));
-  if (target > s.rank) { s.rank = target; clearTimeout(promoT); promoT = setTimeout(promote, 1600); }
+  if (s.mode === 'ranked') {
+    const up = s.rank < 5 && s.desk >= RANK_AT[s.rank + 1], down = s.rank > 0 && s.desk < RANK_AT[s.rank] - DEMOTE_AT;
+    if (up || down) { s.rank += up ? 1 : -1; clearTimeout(promoT); promoT = setTimeout(() => promote(down), 1600); }
+    saveRanked();
+  }
   setTimeout(hud, 300);
 });
 
@@ -1362,11 +1411,16 @@ function lose() {
 }
 
 let promoT = 0;
-function promote() {
+const BOSS_T = $('bossT').textContent;
+function promote(down) {
   if (s.ending || !$('desk').classList.contains('on')) return;
-  $('bossP').textContent = `${PRAISE[Math.min(s.rank - 1, PRAISE.length - 1)]} You're promoted to ${RANKS[s.rank]}.`;
+  $('bossT').textContent = down ? 'Demoted.' : BOSS_T; $('bossOk').textContent = down ? 'Ouch. Okay.' : 'Thanks, boss';
+  $('bossM').setAttribute('d', down ? 'M62 110q18 -14 36 0' : 'M62 102q18 16 36 0'); $('bossE').setAttribute('d', down ? 'M54 66l16 6M90 72l16 -6' : 'M54 72l16-4M90 68l16 4');
+  if (down) $('bossP').textContent = `Too many bad calls. You're back to ${RANKS[s.rank]}. Get to ${money(RANK_AT[s.rank + 1])} to win it back.`;
+  else $('bossP').textContent = `${PRAISE[Math.min(s.rank - 1, PRAISE.length - 1)]} You're promoted to ${RANKS[s.rank]}.`;
   $('boss').classList.remove('out'); $('boss').classList.add('on');
   setTimeout(() => $('bossOk').focus(), 600);
+  if (down) return;
   const cols = ['#f5b84a', '#22c55e', '#38bdf8', '#ef4444', '#a78bfa'];
   for (let i = 0; i < 70; i++) { const c = document.createElement('div'); c.className = 'conf'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % 5]; c.style.setProperty('--r', (Math.random() * 900) + 'deg'); c.style.animationDuration = (1.8 + Math.random() * 1.6) + 's'; c.style.animationDelay = Math.random() * .6 + 's'; document.body.append(c); setTimeout(() => c.remove(), 4200); }
 }
@@ -1415,16 +1469,33 @@ const VERDICT = {
   lucky: ['Wrong call, but the market bailed you out.', 'Lucky. Don\'t do that again.']
 };
 function phoneSep() { if (lastBrief !== s.n) { bubble('sep', `Brief ${s.n + 1} · ${s.cur.plainCo}`); lastBrief = s.n; } }
+const TUNE = { '-2': 'Much easier', '-1': 'Easier', 0: 'Normal', 1: 'Harder', 2: 'Much harder' };
+function syncTune() {
+  $('pdiff').hidden = s.mode !== 'casual';
+  const t = tuned();
+  $('dNow').textContent = TUNE[t]; $('dEasy').disabled = t <= -2 || s.rank + t <= 0; $('dHard').disabled = t >= 2 || s.rank + t >= 5;
+}
+function tune(d) {
+  if (!s.cur) return;
+  const before = tuned(); s.adj = Math.max(-2, Math.min(2, before + d)); const t = tuned();
+  if (t === before) return;
+  phoneSep(); bubble('mu', d > 0 ? 'too easy, make it harder' : 'too hard, go easier');
+  const m = bubble('mc'), b = document.createElement('b'), p = document.createElement('span');
+  b.textContent = t === 0 ? 'Back to normal.' : d > 0 ? 'Bold. Turning it up.' : 'Easing off.';
+  p.textContent = `From the next brief: ${t === 0 ? 'your usual' : TUNE[t].toLowerCase()} questions.`;
+  m.append(b, p); $('pmsgs').scrollTop = 1e6; syncTune();
+}
+$('dEasy').onclick = () => tune(-1); $('dHard').onclick = () => tune(1);
 // what the reply button offers depends on where you are in the brief
 function syncPhone() {
   const b = $('pask'); if (!s.cur) return;
   $('pno').hidden = !(s.cur.confirming && !s.cur.res && !s.cur.revealed);
   if (!$('pui').classList.contains('on')) return;
-  phoneSep();
+  phoneSep(); syncTune();
   if (s.cur.res) { const done = s.cur.explained || s.cur.revealed; b.textContent = done ? 'Got it 👍' : 'Why was I right / wrong?'; b.disabled = !!done; }
   else if (s.cur.revealed) { b.textContent = 'Got it 👍'; b.disabled = true; }
   else if (s.cur.confirming) { b.textContent = 'Reveal it (no points)'; b.disabled = false; }
-  else { b.textContent = s.cur.hinted ? 'Just tell me the answer 🏳️' : 'Give me a hint 🙏'; b.disabled = false; }
+  else { const shut = s.cur.hinted && s.mode === 'ranked'; b.textContent = shut ? 'One hint per brief in Ranked 🤐' : s.cur.hinted ? 'Just tell me the answer 🏳️' : 'Give me a hint 🙏'; b.disabled = shut; }
 }
 function openPhone() {
   $('pui').classList.add('on'); $('mascot').classList.add('hide');
@@ -1486,7 +1557,7 @@ async function phoneAction() {
   if (s.cur.res) { if (!s.cur.explained && !s.cur.revealed) await explain(); }
   else if (s.cur.revealed) return;
   else if (s.cur.confirming) { s.cur.confirming = false; await reveal(); }
-  else if (s.cur.hinted) await warnReveal();
+  else if (s.cur.hinted) { if (s.mode === 'ranked') return; await warnReveal(); }
   else await askHint();
   syncPhone();
 }
@@ -1505,7 +1576,7 @@ const MONTH = (() => { const d = new Date(); return d.getFullYear() + '-' + Stri
 const MONTH_LABEL = new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' });
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let db = null, uid = null;
-function plateName(v) { $('svgPlate').textContent = ((v || 'Your name').toUpperCase().slice(0, 18)) + ' · INTERN'; }
+function plateName(v) { $('svgPlate').textContent = ((v || 'Your name').toUpperCase().slice(0, 18)) + ' · ' + RANKS[loadRanked().rank].toUpperCase(); }
 $('uname').addEventListener('input', e => plateName(e.target.value.trim()));
 function showName() {
   plateName(s.name);
@@ -1650,12 +1721,13 @@ $('bye').onclick = async () => {
   s.ending = true; flushFlag(s.cur); clearTimeout(promoT); clearTimeout(backT);
   $('pui').classList.remove('on'); $('mascot').classList.add('hide');
   $('desk').classList.add('off'); $('room').classList.add('dim');
-  const where = await saveScore();
+  const cas = s.mode === 'casual';
+  if (!cas) { saveRanked(); await saveScore(); }
   const { rows, shared } = await loadBoard();
   await sleep(700);
   $('eName').textContent = s.name || 'You';
-  { const nb = s.n + (s.busy ? 1 : 0); $('eRank').textContent = `Reached ${RANKS[s.rank]} · ${nb} brief${nb === 1 ? '' : 's'}`; }
-  const sc = s.desk || 0; $('eTot').textContent = money(sc); $('eTot').style.color = sc < 0 ? 'var(--bad)' : sc < THRESHOLD ? '#b45309' : '#16a34a';
+  { const nb = s.n + (s.busy ? 1 : 0); $('eRank').textContent = `${cas ? 'Casual' : RANKS[s.rank]} · ${nb} brief${nb === 1 ? '' : 's'}`; }
+  const sc = s.desk - s.desk0; $('eTot').textContent = money(s.desk); $('eShift').textContent = (sc > 0 ? '+' : '') + money(sc); $('eTot').style.color = sc < 0 ? 'var(--bad)' : sc < THRESHOLD ? '#b45309' : '#16a34a';
   $('eP').textContent = money(s.pnl); $('eR').textContent = s.right; $('eW').textContent = s.wrong; $('eH').textContent = s.hints; $('eRv').textContent = s.reveals || 0;
   $('eMo').textContent = MONTH_LABEL + ' · ranked by quality of calls';
   $('eBoard').innerHTML = Array.from({ length: 10 }, (_, i) => {
@@ -1664,18 +1736,18 @@ $('bye').onclick = async () => {
     const me = !r.bot && ((shared && (r.id === uid || (sbUid && r.id === sbUid))) || (!shared && r.name === s.name));
     return `<li class="${me ? 'me' : ''}"><span>${i + 1}</span><span class="n">${esc(r.name || 'Someone')} · ${esc(r.bestRank || '')}${r.bot ? ' <i class="bot">bot</i>' : ''}</span><span class="m">${esc(money(r.best))}</span></li>`;
   }).join('');
-  $('eSrc').textContent = (shared ? 'Shared board: everyone who plays the game' : 'Your scores are saved on this device') + '. Bots are fictional rivals.' + (!shared && sbErr ? ` [Shared board error, ${sbErr}]` : '');
+  $('eSrc').textContent = (cas ? 'Casual shifts don\'t count here. Play Ranked to get on the board. ' : '') + (shared ? 'Shared board: everyone who plays the game' : 'Your scores are saved on this device') + '. Bots are fictional rivals.' + (!shared && sbErr ? ` [Shared board error, ${sbErr}]` : '');
   $('end').classList.add('on');
   const pool = sc < 0 ? END_ROAST.neg : sc < THRESHOLD ? END_ROAST.low : END_ROAST.ok;
   const line = pick(pool); $('eV').textContent = '';
   for (const w of line.split(' ')) { $('eV').textContent += ($('eV').textContent ? ' ' : '') + w; await sleep(60 + Math.random() * 80); }
 };
+$('swap').onclick = () => location.reload();
 $('again').onclick = () => {
   $('end').classList.remove('on');
   clearTimeout(promoT);
-  Object.assign(s, { ending: false, safe: 0, reveals: 0, pnl: 0, desk: 0, rank: 0, n: 0, busy: false, order: [], cur: null, hints: 0, right: 0, wrong: 0 });
+  resetShift(s.mode);
   $('pmsgs').innerHTML = ''; lastBrief = -1;
-  $('desk').dataset.r = 0; decor(false);
   $('desk').classList.remove('off'); $('room').classList.remove('dim'); $('mascot').classList.remove('hide');
   if (isPhone()) { $('desk').classList.add('roomv'); $('logonT').textContent = 'Log on'; restart($('room'), 'fadeIn'); }
   document.querySelectorAll('.scr').forEach((el, i) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = `power .55s cubic-bezier(.3,1.4,.5,1) ${i * 0.2}s both`; });
@@ -1683,15 +1755,33 @@ $('again').onclick = () => {
 };
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-$('start').onclick = () => {
-  if (!s.name) {
-    const v = $('uname').value.trim().replace(/\s+/g, ' ').slice(0, 18);
-    if (!v) { $('uname').focus(); $('uname').reportValidity && $('uname').reportValidity(); return; }
-    s.name = v; LS.set('td-name', v);
-  }
-  $('start').disabled = true;
+function takeName() {
+  if (s.name) return true;
+  const v = $('uname').value.trim().replace(/\s+/g, ' ').slice(0, 18);
+  if (!v) { $('uname').focus(); $('uname').reportValidity && $('uname').reportValidity(); return false; }
+  s.name = v; LS.set('td-name', v); return true;
+}
+function begin(mode) {
+  if ($('start').disabled) return;
+  $('start').disabled = $('casual').disabled = true; resetShift(mode);
   showDisclaimer(() => goToDesk());
-};
+}
+$('start').onclick = () => { if (takeName()) begin('ranked'); };
+$('casual').onclick = () => { if (takeName()) askLevel(() => begin('casual')); };
+/* ---------- starting level: asked once, changeable from the start screen ---------- */
+function askLevel(done) {
+  const d = $('levels'), last = LS.get('td-level', null); d.classList.add('on');
+  const first = d.querySelector(`button[data-l="${last}"]`) || d.querySelector('.lopts button');
+  setTimeout(() => first.focus({ preventScroll: true }), 60);
+  d.onkeydown = e => { if (e.key === 'Escape') d.classList.remove('on'); };
+  d.onclick = e => {
+    if (!d.classList.contains('on')) return;
+    if (e.target === d) { d.classList.remove('on'); return; } // tap outside to go back
+    const b = e.target.closest('button[data-l]'); if (!b) return;
+    LS.set('td-level', b.dataset.l); d.classList.remove('on'); done();
+  };
+}
+{ const r = loadRanked(); if (r.desk || r.rank) $('rkS').textContent = `${RANKS[r.rank]} · ${money(r.desk)}`; }
 function showDisclaimer(done) {
   const d = $('disc'); let fired = false;
   const go = () => { if (fired) return; fired = true; d.classList.remove('on'); d.removeEventListener('click', go); clearTimeout(t); done(); };
