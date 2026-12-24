@@ -111,7 +111,7 @@ button{font:inherit;cursor:pointer}
     <button id="start">Start shift →</button>
   </div>
   <a id="wm" href="https://github.com/maxersmasher" target="_blank" rel="noopener">Aadish · @maxersmasher</a>
-  <div class="proto">Prototype · sample briefs, placeholder money</div>
+  <div class="proto" id="proto">Prototype · sample briefs, placeholder money</div>
 </section>
 
 <style>
@@ -313,6 +313,14 @@ button{font:inherit;cursor:pointer}
 .ans button:disabled{cursor:default}
 .why{margin-top:10px;font:500 13px/1.45 Nunito,sans-serif;color:#c6d2e3}
 .next{margin-top:10px;min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--glow);color:#04121c;font-weight:900}
+.acts{display:flex;align-items:center;gap:10px}
+.dense .row{padding:3px 6px;font-size:12.5px;line-height:1.25}.dense .row .q{transform:scale(.85);margin:-3px 0}
+.tdn{margin-top:10px;width:44px;height:44px;border-radius:8px;border:1px solid #2b3b57;background:#111b2e;font-size:18px;opacity:.75}
+.tdn:hover,.tdn.on{opacity:1;border-color:#fbbf24}
+.tdr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;font:600 13px Nunito,sans-serif;color:#9aa6bb}
+.tdr[hidden]{display:none}
+.tdr button{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid #2b3b57;background:#111b2e;color:#e6edf7;font:700 13px Nunito,sans-serif}
+.tdr button:hover{border-color:#fbbf24}
 .row{position:relative;display:flex;align-items:center;gap:8px;padding:7px 6px;margin:0 -6px;border-bottom:1px dashed #1f2a3d;border-radius:6px;transition:background .3s,box-shadow .3s}
 .row .k{color:#8b9bb4;flex:1 1 40%;min-width:0}
 .row .v{text-align:right;flex:0 1 52%;min-width:0;overflow-wrap:anywhere;line-height:1.3}
@@ -555,7 +563,12 @@ button{font:inherit;cursor:pointer}
     tobacco:   { name: 'Tobacco', words: ['Tobacco', 'Leaf', 'Cigarettes'] },
     staples:   { name: 'Everyday essentials', words: ['Consumer', 'Foods', 'Household'] },
     battery:   { name: 'Batteries & energy storage', words: ['Batteries', 'Energy Storage', 'Cells'] },
-    genset:    { name: 'Diesel generators', words: ['Gensets', 'Power Systems', 'Generators'] }
+    genset:    { name: 'Diesel generators', words: ['Gensets', 'Power Systems', 'Generators'] },
+    nbfc:      { name: 'Lender (not a bank)', words: ['Finserv', 'Credit', 'Lending'] },
+    realty:    { name: 'Real estate developer', words: ['Realty', 'Estates', 'Homes'] },
+    itexp:     { name: 'IT services, mostly US clients', words: ['Infotech', 'Softworks', 'Systems'] },
+    paint:     { name: 'Paints', words: ['Paints', 'Coatings', 'Colours'] },
+    premium:   { name: 'Premium consumer brand', words: ['Chocolates', 'Watches', 'Fragrances'] }
   };
   const PREFIX = ['Bluepeak', 'Copperleaf', 'Sunvale', 'Rivermark', 'Northwind', 'Ironbark', 'Silverline', 'Kestrel', 'Lumen', 'Orchid', 'Granite', 'Saffronfield', 'Harbourline', 'Peakstone', 'Brightwater', 'Redfern', 'Tallowood', 'Quillon'];
   const COUNTRIES = ['Valdoria', 'Kestovia', 'Marrund', 'Ostrelia', 'Zanmar', 'Belgrund'];
@@ -774,20 +787,319 @@ button{font:inherit;cursor:pointer}
         : `${co} is on the ${side.push > 0 ? 'winning' : 'losing'} side of this news. Nothing in the stock file softens it.`;
 
       return {
-        event: ev.name, eventId: ev.id, co, sector: SECTORS[sec].name, news: newsText, combo,
+        event: ev.name, eventId: ev.id, part: 0, co,
+        diff: (flipOn ? (flipOn.mode === 'reverse' || flipOn.mode.startsWith('set:') ? 2 : 1) : 0) + (combo ? (Math.sign(combo.push) === Math.sign(side.push) ? 1 : 2) : 0), sector: SECTORS[sec].name, news: newsText, combo,
         stats, keyRows, answers: ANSWERS, correct, score,
         why: (side.role === 'user' && (mat2 || {}).userWhy) || side.why, trap: flipOn ? { label: flipOn.label, value: flipOn.trap, why: flipOn.why } : null,
         hint, outcome
       };
     }
-    // Buy, Hold and Sell come up equally often, so spamming one answer can't beat the game
-    function balanced() {
-      const target = Math.floor(rnd() * 3);
-      let s = oneScenario();
-      for (let k = 0; k < 60 && s.correct[0] !== target; k++) s = oneScenario();
-      return s;
+    /* ---------- rulebook briefs: expectations, macro chains, numbers, overreaction ----------
+       Every answer is worked out from the numbers shown to the player.
+       Rows are [label, value, tip, isKey]. diff runs from 0 (easy) to 10. */
+    const BUY = 0, HOLD = 1, SELL = 2;
+    const cr = v => '₹' + Math.round(v).toLocaleString('en-IN') + ' crore';
+    const between = (a, b, step = 1) => a + step * Math.floor(rnd() * (Math.floor((b - a) / step) + 1));
+    const p1 = v => { const x = Math.round(Math.abs(v) * 10) / 10; return (x >= 10 ? Math.round(x) : x) + '%'; };
+    const ANY = ['staples', 'elec', 'pharma', 'ecom', 'hotel', 'cinema', 'solar', 'battery', 'diag'];
+    const BIG = 'Rule of thumb: a change under 3% of profit is noise, above 15% is a big deal.';
+    const HERRINGS = [
+      ['Celebrity post', '"Love this company!"', 'What famous people are saying about it.'],
+      ['Head office', 'Moving to a new tower', 'Where the company runs its offices.'],
+      ['Award', 'Won "Best Workplace"', 'Recent recognition.'],
+      ['Logo', 'Redesigned last week', 'Changes to the brand\'s look.'],
+      ['Social media', 'Trending #1 today', 'How much people are talking about it online.'],
+      ['CEO', 'Going through a public divorce', 'What is going on with the boss.']];
+    // how a change in yearly profit turns into a call: small = noise, large = act, middle = act or wait
+    function byImpact(pct) {
+      const a = Math.abs(pct), act = pct > 0 ? BUY : SELL;
+      if (a <= 3) return [HOLD];
+      if (a >= 15) return [act];
+      if (a >= 7 && a < 14) return [act, HOLD];
+      return null; // too close to a line to be fair
     }
-    return { oneScenario, balanced, shuffle };
+    const vsExpected = pct => pct >= 7 ? BUY : pct <= -7 ? SELL : Math.abs(pct) <= 4 ? HOLD : null;
+    const gap = pct => Math.round(pct) === 0 ? 'exactly in line with' : `${p1(pct)} ${pct > 0 ? 'above' : 'below'}`;
+    const surprise = () => pick([between(8, 28), between(8, 28), between(-4, 4), between(-28, -8), between(-28, -8)]);
+
+    const MACRO = {
+      hike: { news: () => `RBI raises interest rates by ${pick(['0.5', '0.75'])} points.`, list: [
+        { sec: 'bank', ans: [BUY, HOLD], link: 1, odd: 1, why: 'Banks fund themselves mostly with people\'s deposits. When rates rise, floating loans earn more quickly while savings accounts and old FDs still pay the old rate, so the gap the bank earns gets wider.', hint: 'think about how fast its loans reprice compared with its deposits',
+          flips: [['Loan book', 'Mostly floating rate', 'Mostly fixed rate', 'Whether the interest its borrowers pay moves when RBI moves.', [SELL, HOLD], 'Its loans are stuck at old rates while its deposits slowly get more expensive.']] },
+        { sec: 'nbfc', ans: [SELL], link: 1, why: 'It has no cheap savings accounts. It borrows from banks and the bond market, so its own costs rise quickly.', hint: 'ask where a lender without savings accounts gets its money',
+          flips: [['Loan book', 'Mostly fixed rate', 'Mostly floating rate', 'Whether the interest its borrowers pay moves when RBI moves.', [HOLD], 'Its costs rise, but so does what its borrowers pay, so the two roughly cancel.']] },
+        { sec: 'realty', ans: [SELL], link: 1, why: 'It gets hit twice: its own interest bill rises, and higher home loan EMIs mean fewer people buy flats.', hint: 'count both what it owes and who buys from it',
+          flips: [['Loans', 'Very heavy', 'Almost none', 'How much the company has borrowed.', [HOLD], 'With almost no loans it escapes the bigger hit. Buyers still slow down, so it isn\'t a Buy.']] },
+        { sec: 'staples', ans: [HOLD], link: 0, why: 'It owes little, and people buy soap and biscuits whatever RBI does.', hint: 'ask whether its costs or its customers change at all',
+          flips: [['Loans', 'Almost none', 'Very heavy, all floating rate', 'How much the company has borrowed.', [SELL], 'Customers don\'t change, but its interest bill jumps straight away.']] }] },
+      cut: { news: () => `RBI cuts interest rates by ${pick(['0.5', '0.75'])} points.`, list: [
+        { sec: 'nbfc', ans: [BUY], link: 1, why: 'It borrows from banks and the bond market, so its costs fall quickly while its older loans keep paying the old, higher rate.', hint: 'ask what happens to its own borrowing cost first',
+          flips: [['Loan book', 'Mostly fixed rate', 'Mostly floating rate', 'Whether the interest its borrowers pay moves when RBI moves.', [HOLD], 'Its costs fall, but so does what its borrowers pay. The two roughly cancel.']] },
+        { sec: 'realty', ans: [BUY], link: 1, why: 'It wins twice: its interest bill falls, and cheaper home loan EMIs bring buyers back.', hint: 'count both what it owes and who buys from it',
+          flips: [['Unsold flats', 'Very few', 'Three years\' worth', 'How many finished homes are waiting for a buyer.', [HOLD], 'Cheaper loans help, but it has years of old stock to clear first.']] },
+        { sec: 'bank', ans: [SELL, HOLD], link: 1, odd: 1, why: 'Floating loans start earning less straight away, while old FDs keep paying the old, higher rate. The gap the bank earns gets thinner.', hint: 'think about how fast its loans reprice compared with its deposits',
+          flips: [['Loan book', 'Mostly floating rate', 'Mostly fixed rate', 'Whether the interest its borrowers pay moves when RBI moves.', [BUY, HOLD], 'Its loans keep earning the old, higher rate while new deposits get cheaper.']] }] },
+      weak: { news: () => `The rupee falls ${pick([6, 8, 10])}% against the dollar in a month.`, list: [
+        { sec: 'itexp', ans: [BUY], link: 1, why: 'Its clients pay in dollars and most of its salaries are in rupees. The same dollars now turn into more rupees.', hint: 'check which currency it earns in and which it spends in',
+          flips: [['Dollar earnings', 'Converted at today\'s rate', 'Rate locked in for a year', 'Whether it already fixed the price at which it swaps dollars for rupees.', [HOLD], 'It fixed its dollar rate for a year, so the fall doesn\'t reach its profit yet.']] },
+        { sec: 'airline', ans: [SELL], link: 1, odd: 1, extra: ['Routes', 'All within India', 'Where it flies.'], why: 'It looks domestic, but fuel follows global prices in dollars and most planes are leased in dollars. Tickets are sold in rupees, so costs jump and income doesn\'t.', hint: 'don\'t stop at where it flies: look at what it pays for',
+          flips: [['Fuel and lease costs', 'Paid at today\'s dollar rate', 'Dollar rate locked in for 18 months', 'Whether it already fixed the price it pays for dollars.', [HOLD], 'Its dollar costs are locked for 18 months, so the fall barely touches it for now.']] },
+        { sec: 'infra', ans: [SELL], link: 1, extra: ['Loans', 'Large, mostly in dollars', 'How much it has borrowed, and in which currency.'], why: 'It owes dollars but earns rupees, so every loan just got more expensive to repay.', hint: 'compare the currency of its loans with the currency of its income',
+          flips: [['Income', 'All in rupees', 'Mostly in dollars, from projects abroad', 'The currency it gets paid in.', [HOLD], 'It earns dollars too, so the bigger repayments are matched by bigger income.']] }] },
+      strong: { news: () => `The rupee strengthens ${pick([5, 6, 8])}% against the dollar in a month.`, list: [
+        { sec: 'itexp', ans: [SELL], link: 1, why: 'Its clients pay in dollars and most of its salaries are in rupees. The same dollars now turn into fewer rupees.', hint: 'check which currency it earns in and which it spends in',
+          flips: [['Dollar earnings', 'Converted at today\'s rate', 'Rate locked in for a year', 'Whether it already fixed the price at which it swaps dollars for rupees.', [HOLD], 'It fixed its dollar rate for a year, so the move doesn\'t reach its profit yet.']] },
+        { sec: 'airline', ans: [BUY], link: 1, odd: 1, extra: ['Routes', 'All within India', 'Where it flies.'], why: 'Fuel and plane leases are priced in dollars, so its biggest costs just got cheaper while tickets still sell in rupees.', hint: 'don\'t stop at where it flies: look at what it pays for',
+          flips: [['Fuel and lease costs', 'Paid at today\'s dollar rate', 'Dollar rate locked in for 18 months', 'Whether it already fixed the price it pays for dollars.', [HOLD], 'Its dollar costs are locked at the old rate, so it can\'t enjoy the cheaper dollar yet.']] }] },
+      oilcrash: { news: () => `Oil-producing countries flood the market. Global oil prices crash ${pick([25, 30, 40])}%.`, list: [
+        { sec: 'oilprod', ans: [SELL], link: 0, why: 'Its cost of drilling barely changes, so almost the whole price drop comes straight out of profit.', hint: 'ask whether it sells oil or buys it',
+          flips: [['Next year\'s output', 'Sold at market price', 'Already sold at a fixed price', 'Whether buyers have agreed a price in advance.', [HOLD], 'Next year\'s oil is already sold at the old price, so the crash doesn\'t reach it yet.']] },
+        { sec: 'paint', ans: [BUY], link: 1, why: 'Many paint ingredients are made from crude oil. Its costs fall while its prices stay the same.', hint: 'think about what the product is made from',
+          flips: [['Rivals', 'Holding their prices', 'All cutting prices hard', 'What competing brands are doing.', [HOLD], 'A price war hands the savings to customers instead of the company.']] },
+        { sec: 'itexp', ans: [SELL, HOLD], link: 3, why: 'India pays for oil in dollars. Cheaper oil means India needs fewer dollars, the rupee gets stronger, and this company\'s dollar income turns into fewer rupees. Each extra step weakens the effect, so waiting is fair too.', hint: 'India buys most of its oil in dollars, so work out what this does to the rupee first',
+          flips: [['Dollar earnings', 'Converted at today\'s rate', 'Rate locked in for a year', 'Whether it already fixed the price at which it swaps dollars for rupees.', [HOLD], 'Its dollar rate is fixed for a year, so the chain breaks at the last step.']] }] },
+      inflation: { news: () => `Inflation jumps to ${pick(['7.4', '7.9', '8.3'])}%, far above the ${pick(['4.8', '5.1'])}% economists expected.`, list: [
+        { sec: 'premium', ans: [HOLD], link: 1, why: 'It raises prices and customers keep buying, so profit stays about the same. That is called pricing power.', hint: 'ask whether it can raise prices without losing customers',
+          flips: [['Customers', 'Loyal, still buying', 'Switching to cheaper brands', 'How shoppers have been behaving lately.', [SELL], 'Its pricing power is gone. It can\'t raise prices, so rising costs eat its profit.']] },
+        { sec: 'infra', ans: [SELL], link: 1, extra: ['Contracts', 'Price fixed two years ago', 'How it gets paid for its projects.'], why: 'Steel, cement and diesel all cost more, but its price was fixed two years ago. It has to absorb the difference.', hint: 'check who pays when its costs go up',
+          flips: [['Escalation clause', 'None', 'Yes, price rises with costs', 'A line in the contract that lets the price move when costs move.', [HOLD], 'The contract passes the higher costs on to the client.']] },
+        { sec: 'realty', ans: [SELL], link: 3, extra: ['Loans', 'Very heavy, floating rate', 'How much it has borrowed.'], why: 'High inflation usually pushes RBI to raise rates. That lifts its interest bill and makes home loans costlier, so fewer flats sell. "Property beats inflation" can be true for someone who owns a flat, not for a developer buried in loans.', hint: 'work out what RBI is likely to do next', flips: [] }] }
+    };
+    const EXPECTED_FLIP = ['Was it expected?', 'No, a surprise', 'Yes, for weeks', 'Whether markets saw this coming.', [HOLD], 'Everyone saw it coming, so the price had already moved before the news.'];
+
+    const CASES = {
+      /* --- 1. expectations --- */
+      results() {
+        const E = between(80, 400, 10), s = surprise(), A = Math.round(E * (1 + s / 100)), pct = (A / E - 1) * 100, g = pick([1, 1, -1]) * between(8, 40), hot = pct > 6 && rnd() < 0.35;
+        let a = vsExpected(pct); if (a === null) return null;
+        const run = hot ? between(45, 90) : between(1, 6); if (hot) a = HOLD;
+        const fooled = (g > 0 && a === SELL) || (g < 0 && a === BUY);
+        return { tag: 'results', part: 1, sec: pick(ANY), diff: 1 + (fooled ? 1 : 0) + (hot ? 2 : 0), ans: [a],
+          news: c => `${c.co} reports a quarterly profit of ${cr(A)}, ${g > 0 ? 'up' : 'down'} ${Math.abs(g)}% on last year.`,
+          rows: [['Analysts expected', cr(E), 'The profit experts predicted before the results. The share price already assumes it.', 1], ['Stock, last month', '+' + run + '%', 'How much the share price moved before the results came out.', hot]],
+          why: `Profit of ${cr(A)} is ${gap(pct)} the ${cr(E)} analysts expected. The share price already assumed the forecast, so that gap matters, not the growth on last year.` + (hot ? ` But the stock had already jumped ${run}%, so the good news was in the price before you got here.` : ''),
+          hint: 'compare the profit with what analysts expected, then check whether the price already moved' };
+      },
+      onetime() {
+        const E = between(80, 400, 10), s = surprise(), core = Math.round(E * (1 + s / 100)), pct = (core / E - 1) * 100, neg = rnd() < 0.4, G = Math.round(E * between(20, 45) / 100), A = neg ? core - G : core + G;
+        const a = vsExpected(pct); if (a === null || Math.abs(A / E - 1) < 0.02) return null;
+        const item = neg ? pick(['factory fire', 'court settlement', 'flood damage']) : pick(['selling land', 'selling an old office', 'selling a side business']);
+        return { tag: neg ? 'onetime_loss' : 'onetime_gain', part: 3, sec: pick(ANY), diff: neg ? 5 : 4, ans: [a],
+          news: c => `${c.co} ${A > E ? 'beats' : 'misses'} forecasts: quarterly profit of ${cr(A)}, ${p1((A / E - 1) * 100)} ${A > E ? 'above' : 'below'} expectations.`,
+          rows: [['Analysts expected', cr(E), 'The profit experts predicted, from normal business only.', 1], ['One-time items', neg ? `${cr(G)} cost from ${/^(flood)/.test(item) ? item : 'a ' + item}` : `${cr(G)} gain from ${item}`, 'Money that came in or went out once and won\'t repeat next quarter.', 1]],
+          why: `Take out the one-time item first: ${cr(A)} ${neg ? '+' : '−'} ${cr(G)} = ${cr(core)} from the real business. That is ${gap(pct)} the ${cr(E)} expected.` + ((A > E) !== (pct > 0) || a === HOLD ? ' The headline told a different story from the business.' : ''),
+          hint: 'remove the one-time item before you compare profit with the forecast' };
+      },
+      guidance() {
+        const b = between(8, 22), kind = pick(['cut', 'good', 'poor', 'loss']);
+        if (kind === 'loss') {
+          const E = between(60, 200, 5), A = Math.round(E * between(40, 70) / 100);
+          return { tag: 'smaller_loss', part: 1, sec: pick(['ecom', 'solar', 'battery', 'ev', 'airline']), diff: 3, ans: [BUY, HOLD],
+            news: c => `${c.co} posts a quarterly loss of ${cr(A)}.`,
+            rows: [['Analysts expected', `A loss of ${cr(E)}`, 'What experts predicted before the results.', 1], ['Cash in the bank', pick(['Enough for 3 years', 'Enough for 4 years']), 'How long it can keep going at the current rate of spending.']],
+            why: `Analysts expected a loss of ${cr(E)} and it lost only ${cr(A)}. The business is healing faster than anyone thought, and the price was set for worse.`,
+            hint: 'a loss isn\'t good or bad until you compare it with what was expected' };
+        }
+        const cut = kind === 'cut', g = between(8, 20), met = kind === 'good' ? between(7, 8) : between(1, 2);
+        return { tag: 'guidance_' + kind, part: 1, sec: pick(ANY), diff: cut ? 3 : 4, ans: cut ? [SELL] : kind === 'good' ? [BUY, HOLD] : [HOLD],
+          news: c => `${c.co} beats quarterly profit forecasts by ${b}%.`,
+          rows: [['Next year\'s forecast', `${cut ? 'Cut' : 'Raised'} by ${g}%`, 'What the company itself says it will earn next year. Also called guidance.', 1], ['Own targets met', `${cut ? between(5, 7) : met} of the last 8`, 'How often the company did what it promised.', !cut]],
+          why: cut ? `Last quarter is history. The company itself now expects ${g}% less next year, and a share price is a bet on the future.`
+            : kind === 'good' ? `A strong quarter, a higher forecast, and it met ${met} of its last 8 targets, so the promise is believable.`
+            : `The higher forecast sounds great, but it met only ${met} of its last 8 targets. Wait for proof before paying for a promise.`,
+          hint: 'the price is about the future, so read what the company says about next year and whether it keeps its word' };
+      },
+      order() {
+        const miss = between(8, 16), size = between(8, 40) * 100, kind = pick(['mou', 'thin', 'strong', 'late']);
+        const rows = [['Order status', kind === 'mou' ? 'Letter of intent, not binding' : 'Signed contract', 'How firm the deal is.', 1],
+          ['Profit on this order', (kind === 'thin' ? between(1, 2) : between(12, 16)) + '% of its value', 'What it keeps after costs. It usually earns about 12%.', 1],
+          ['Delivered on time', (kind === 'late' ? between(3, 4) : between(9, 10)) + ' of its last 10 orders', 'How reliable it has been so far.', 1]];
+        return { tag: 'order_' + kind, part: 1, sec: pick(['infra', 'defence', 'solar', 'battery']), diff: 5, ans: kind === 'mou' ? [SELL] : kind === 'strong' ? [BUY, HOLD] : [HOLD], rows,
+          news: c => `${c.co} misses profit forecasts by ${miss}%, but announces a record ${cr(size)} order the same morning.`,
+          why: kind === 'mou' ? 'The miss is real and the order isn\'t yet. A letter of intent can be cancelled for free, so all you truly have is a bad quarter.'
+            : kind === 'thin' ? `The order is signed, but it keeps only ${rows[1][1].split(' ')[0]} of it as profit. Big sales with almost no profit don't make up for the miss, though they do keep the factories busy.`
+            : kind === 'strong' ? 'One weak quarter, but the contract is signed, the profit on it is healthy, and it almost always delivers. The future just got better than the past.'
+            : 'The order is signed and profitable, but it usually delivers late. Good news and bad news roughly balance until it proves it can finish the job.',
+          hint: 'check whether the order is firm, whether it makes money, and whether the company can deliver it' };
+      },
+      /* --- 2. macro chains --- */
+      macro() {
+        const id = pick(Object.keys(MACRO)), m = MACRO[id], t = pick(m.list);
+        const flips = rnd() < 0.3 && t.ans[0] !== HOLD && id !== 'inflation' ? [EXPECTED_FLIP].concat(t.flips.slice(0, 1)) : t.flips.slice();
+        const on = flips.length && rnd() < 0.4 ? flips[0] : null;
+        const rows = (t.extra ? [[...t.extra]] : []).concat(flips.map(f => [f[0], f === on ? f[2] : f[1], f[3], 1]));
+        return { tag: 'macro_' + id, part: 2, sec: t.sec, diff: 1 + t.link + (t.odd || 0) + (on ? 1 : 0), ans: on ? on[4] : t.ans, rows, news: m.news, why: t.why, hint: t.hint,
+          trap: on ? { label: on[0], value: on[2], why: on[5] } : null };
+      },
+      /* --- 3. numbers instead of words --- */
+      coverage() {
+        const P = between(80, 300, 10), up = rnd() < 0.65, x = up ? pick([between(12, 21) / 10, between(28, 45) / 10, between(6, 14)]) : pick([between(16, 21) / 10, between(6, 14)]);
+        const I = Math.max(2, Math.round(P / x)), cov = P / I, ch = pick([15, 20, 25]), I2 = I * (1 + (up ? ch : -ch) / 100);
+        if (Math.abs(cov - 5) < 0.4 || Math.abs(cov - 2.5) < 0.25) return null;
+        const before = P - I, after = P - I2, a = cov > 5 ? [HOLD] : up ? (cov < 2.5 ? [SELL] : [HOLD, SELL]) : [BUY];
+        return { tag: 'coverage', part: 3, sec: pick(['infra', 'hotel', 'realty', 'power', 'cinema']), diff: up ? 4 : 5, ans: a,
+          news: () => `RBI ${up ? 'raises' : 'cuts'} interest rates in a surprise move.`,
+          rows: [['Profit before interest', cr(P) + ' a year', 'What it earns before paying its lenders.', 1], ['Interest bill', cr(I) + ' a year', 'What it pays its lenders today. Rule of thumb: profit above 5 times this is comfortable, below 2.5 times is strained.', 1], ['After this move', `Interest bill ${up ? 'rises' : 'falls'} ${ch}%`, 'How today\'s decision changes that bill.', 1]],
+          why: `It earns ${cov.toFixed(1)} times its interest bill. After the move, what's left goes from ${cr(before)} to ${after < 0 ? 'a loss of ' + cr(-after) : cr(after)} (${p1((after / before - 1) * 100)} ${up ? 'less' : 'more'}).` +
+            (cov > 5 ? ` That is small, so nothing really changes.${up ? ' Surviving bad news isn\'t a reason to buy more, either.' : ''}` : up ? (cov < 2.5 ? ' That is too big a bite for a company this stretched.' : ' It hurts but doesn\'t break anything. Trimming is fair too.') : ' For a stretched company, that is a big relief.'),
+          hint: 'divide profit by the interest bill, then work out what is left after the change' };
+      },
+      netdollar() {
+        const X = between(200, 900, 50), kind = pick(['out', 'even', 'in']), M = Math.round(X * (kind === 'out' ? between(25, 65) : kind === 'even' ? between(97, 103) : between(145, 220)) / 100 / 5) * 5, fall = rnd() < 0.55, p = pick([5, 8, 10]);
+        const net = (X - M) * p / 100 * (fall ? 1 : -1), near = Math.abs(X - M) / X <= 0.05;
+        if (!near && Math.abs(X - M) / X < 0.3) return null;
+        return { tag: 'net_dollar', part: 3, sec: pick(['pharma', 'exporter', 'elec']), diff: fall ? 5 : 6, ans: [near ? HOLD : net > 0 ? BUY : SELL],
+          news: () => `The rupee ${fall ? 'falls' : 'strengthens'} ${p}% against the dollar.`,
+          rows: [['Sold abroad', cr(X) + ' a year', 'Sales paid for in dollars.', 1], ['Bought abroad', cr(M) + ' a year', 'Raw materials and parts it pays for in dollars.', 1]],
+          why: `Income from abroad ${fall ? 'rises' : 'falls'} by ${cr(X * p / 100)} and costs from abroad ${fall ? 'rise' : 'fall'} by ${cr(M * p / 100)}. ` + (near ? 'The two almost cancel, so its profit barely notices.' : `Net effect: about ${cr(Math.abs(net))} ${net > 0 ? 'more' : 'less'} profit a year. What counts is dollars in minus dollars out.`),
+          hint: 'work out how much more it earns and how much more it pays, then subtract' };
+      },
+      exposure() {
+        const o = pick([['airline', 'Oil', 'Fuel'], ['paint', 'Oil', 'Oil-based ingredients'], ['ev', 'Lithium', 'Lithium'], ['staples', 'Edible oil', 'Edible oil'], ['elec', 'Memory chip', 'Memory chips']]);
+        const up = rnd() < 0.55, p = pick([20, 25, 30, 40]), S = between(100, 900, 20), h = pick([0, 20, 50, 80, 90]), P = between(100, 600, 20), d = S * p / 100 * (1 - h / 100) * (up ? -1 : 1), pct = d / P * 100;
+        const a = byImpact(pct); if (!a || pct < -95 || pct > 120) return null;
+        return { tag: 'exposure', part: 3, sec: o[0], diff: 6, ans: a,
+          news: () => `${o[1]} prices ${up ? 'jump' : 'crash'} ${p}% ${up ? 'after supply cuts' : 'as new supply floods the market'}.`,
+          rows: [[`Yearly spend: ${o[2].toLowerCase()}`, cr(S), 'What this one input costs the company in a year.', 1], ['Price already locked', h + '% of it', 'The share bought at a fixed price, so today\'s move doesn\'t touch it.', 1], ['Yearly profit', cr(P), BIG, 1]],
+          why: `Only ${100 - h}% of the spend moves with the market: ${cr(S)} × ${100 - h}% × ${p}% = ${cr(Math.abs(d))} ${up ? 'in extra cost' : 'saved'}. Against ${cr(P)} of profit, that is ${p1(pct)}` + (a[0] === HOLD ? ', which is noise.' : a.length > 1 ? ', enough to act on, though waiting is fair too.' : ', a big deal.') + (up ? ' That assumes it can\'t raise its own prices straight away.' : ''),
+          hint: 'find the part of the spend that isn\'t locked, apply the price move, then compare it with profit' };
+      },
+      loans() {
+        const up = rnd() < 0.55, r = pick([0.5, 0.75, 1]), L = between(1000, 12000, 500), f = pick([5, 10, 40, 60, 80, 100]), P = between(100, 500, 20), d = L * f / 100 * r / 100 * (up ? -1 : 1), pct = d / P * 100;
+        const a = byImpact(pct); if (!a || pct < -90 || pct > 100) return null;
+        return { tag: 'loans', part: 3, sec: pick(['infra', 'realty', 'power', 'hotel']), diff: 6, ans: a,
+          news: () => `RBI ${up ? 'raises' : 'cuts'} interest rates by ${r} ${r === 1 ? 'point' : 'points'} without warning.`,
+          rows: [['Total loans', cr(L), 'Everything it has borrowed.', 1], ['Floating-rate share', f + '%', 'The part whose interest changes when RBI moves. The rest is fixed.', 1], ['Yearly profit', cr(P), BIG, 1]],
+          why: `Only the floating part changes: ${cr(L)} × ${f}% × ${r}% = ${cr(Math.abs(d))} ${up ? 'more' : 'less'} interest a year. Against ${cr(P)} of profit, that is ${p1(pct)}` + (a[0] === HOLD ? ', which is noise. A big loan at a fixed rate looks scary but doesn\'t move.' : a.length > 1 ? ', enough to act on, though waiting is fair too.' : ', a big deal.'),
+          hint: 'only the floating part of the loans moves, so work that out before comparing it with profit' };
+      },
+      pe() {
+        const ind = pick([18, 20, 22, 25]), kind = pick(['cheap', 'trap', 'fair', 'hot', 'hotup']), k = kind === 'cheap' || kind === 'trap' ? between(50, 68) / 100 : kind === 'fair' ? between(92, 108) / 100 : between(32, 48) / 10, pe = Math.round(ind * k), b = between(5, 8), g = between(35, 60);
+        const ans = { cheap: [BUY], trap: [HOLD], fair: [BUY, HOLD], hot: [HOLD, SELL], hotup: [BUY, HOLD] }[kind];
+        return { tag: 'pe_' + kind, part: 3, sec: pick(ANY), diff: kind === 'trap' || kind === 'hotup' ? 6 : kind === 'fair' ? 4 : 5, ans,
+          news: c => `${c.co} reports core profit ${b}% above forecasts.`,
+          rows: [['P/E', String(pe), 'Rupees people pay for each ₹1 of yearly profit.', 1], ['Industry average P/E', String(ind), 'What people normally pay for similar companies.', 1], ['Profit, last 3 years', kind === 'trap' ? 'Fell every year' : 'Grew every year', 'The longer trend behind this quarter.', kind === 'trap'], ['Next year\'s forecast', kind === 'hotup' ? `Raised ${g}%` : 'Unchanged', 'What the company itself expects next year.', kind === 'hotup']],
+          why: kind === 'cheap' ? `You pay ₹${pe} for each ₹1 of profit when ₹${ind} is normal, the business keeps growing, and it just did better than expected. Low expectations are easy to beat.`
+            : kind === 'trap' ? `It looks cheap at ${pe} against ${ind}, but profit has fallen every year. One small beat doesn't fix a shrinking business, and that is why it is cheap.`
+            : kind === 'fair' ? `The price is normal for its industry and the business did a bit better than expected. A small plus, so buying is right and waiting is fair.`
+            : kind === 'hot' ? `People already pay ₹${pe} for each ₹1 of profit when ₹${ind} is normal. They are expecting something amazing, and a ${b}% beat isn't it. That is how a stock falls on good results.`
+            : `The price is steep at ${pe} against ${ind}, but a forecast raised by ${g}% is the kind of growth that can justify it.`,
+          hint: 'compare what people pay for its profit with what is normal, then ask what they must be expecting' };
+      },
+      /* --- 4. overreaction and red herrings --- */
+      overreact() {
+        const M = between(4, 40) * 1000, f = between(6, 20), lost = M * f / 100, ratio = pick([between(40, 150) / 10, between(14, 24) / 10, between(30, 75) / 100]), ins = rnd() < 0.45 ? pick([25, 50, 75]) : 0;
+        const net0 = lost / ratio, D = Math.max(20, Math.round(net0 / (1 - ins / 100) / 10) * 10), net = D * (1 - ins / 100), R = lost / net;
+        if (Math.abs(R - 3) < 0.45 || Math.abs(R - 1) < 0.15) return null;
+        const why = pick(['a fine for a paperwork violation', 'a fire at a warehouse', 'a product recall']);
+        const fine = why.includes('fine'); if (fine && ins) return null;
+        return { tag: 'overreaction', part: 4, sec: pick(ANY), diff: ins ? 7 : 5, ans: [R >= 3 ? BUY : R > 1 ? HOLD : SELL],
+          news: c => `${c.co} falls ${f}% in a day after ${why}.`,
+          rows: [['Company value before', cr(M), 'What the whole company was worth yesterday.', 1], [fine ? 'Fine' : 'Total cost', cr(D) + ', one time', 'The full bill for this event.', 1]].concat(ins ? [['Insurance covers', ins + '% of it', 'The part someone else pays.', 1]] : []).concat([['Customers and sales', 'Unchanged', 'Whether the everyday business was affected.']]),
+          why: `The market took away ${f}% of ${cr(M)} = ${cr(lost)}. The real damage is ${ins ? `${cr(D)} minus insurance = ` : ''}${cr(net)}. ` + (R >= 3 ? `That is ${R.toFixed(1)} times too much for a business that hasn't changed.` : R > 1 ? 'The fall is a bit bigger than the damage, but not enough to call it panic.' : 'The damage is bigger than the fall, so the bad news isn\'t fully in the price yet.'),
+          hint: 'turn the fall into rupees, then compare it with what the event really costs' };
+      },
+      hype() {
+        const M = between(4, 40) * 1000, f = between(8, 22), gain = M * f / 100, m = pick([5, 8, 10, 15]), ratio = pick([between(40, 120) / 10, between(14, 24) / 10, between(30, 75) / 100]), O = Math.round(gain / ratio / (m / 100) / 100) * 100, prof = O * m / 100, R = gain / prof;
+        if (O < 300 || O > M * 4 || Math.abs(R - 3) < 0.45 || Math.abs(R - 1) < 0.15) return null;
+        return { tag: 'hype', part: 4, sec: pick(['defence', 'infra', 'solar', 'battery', 'itexp']), diff: 7, ans: [R >= 3 ? SELL : R > 1 ? HOLD : BUY],
+          news: c => `${c.co} jumps ${f}% in a day after winning ${/^8/.test(String(O)) ? 'an' : 'a'} ${cr(O)} order.`,
+          rows: [['Company value before', cr(M), 'What the whole company was worth yesterday.', 1], ['Profit on the order', m + '% of its value', 'What it keeps after paying for the work.', 1], ['Contract', 'Signed, one-time', 'Whether the order is firm and whether it repeats.']],
+          why: `The market added ${f}% of ${cr(M)} = ${cr(gain)}. The order's total profit is only ${m}% of ${cr(O)} = ${cr(prof)}. ` + (R >= 3 ? `The jump is ${R.toFixed(1)} times what the order will ever earn, so take the money.` : R > 1 ? 'The jump is a bit generous, but not crazy.' : 'The order is worth more than the jump, so the market hasn\'t caught up yet.'),
+          hint: 'the order\'s size isn\'t its profit: work out the profit, then compare it with the rupees the market added' };
+      },
+      trust() {
+        const f = between(9, 18), bad = rnd() < 0.55, b = pick([['Auditor', 'Resigned, couldn\'t verify the cash balance'], ['Auditor', 'Refused to sign the accounts'], ['Regulator', 'Raided the office over fake invoices']]);
+        const rows = [[bad ? b[0] : 'Auditor', bad ? b[1] : 'Signed off, no concerns', bad && b[0] === 'Regulator' ? 'What the market watchdog is doing.' : 'The outside firm that checks whether the company\'s numbers are true.', 1], ['Last quarter\'s profit', '+' + between(22, 40) + '%', 'Growth in reported profit on last year.'], ['Famous investor', 'Tweeted "buying more"', 'What a well-known market name said today.']];
+        return { tag: bad ? 'trust_broken' : 'gossip', part: 4, sec: pick(['staples', 'elec', 'pharma', 'ecom', 'infra']), diff: bad ? 5 : 4, noCEO: 1, ans: bad ? [SELL] : [BUY, HOLD], rows,
+          news: c => `${c.co} falls ${f}% in a day as its CEO's messy divorce dominates the headlines.`,
+          why: bad ? `The divorce is gossip. The line that matters is "${b[1]}". If the numbers can't be trusted, the profit growth means nothing either, and you can't work out what the company is worth.` : 'A divorce doesn\'t change sales, costs or cash, and the accounts are clean. The fall is about gossip, not the business.',
+          hint: 'most of this is noise: find the one row that says whether the numbers can be trusted' };
+      },
+      /* --- mixes for the senior desks --- */
+      fullresults() {
+        const E = between(100, 500, 10), s = surprise(), core = Math.round(E * (1 + s / 100)), pct = (core / E - 1) * 100, neg = rnd() < 0.45, G = Math.round(E * between(20, 40) / 100), A = neg ? core - G : core + G, ind = pick([18, 20, 22, 25]), hot = rnd() < 0.45, pe = Math.round(ind * (hot ? between(32, 46) / 10 : between(85, 108) / 100));
+        const v = vsExpected(pct); if (v === null || Math.abs(A / E - 1) < 0.02) return null;
+        const a = v === SELL ? [SELL] : v === BUY ? (hot ? [HOLD, SELL] : [BUY]) : (hot ? [HOLD, SELL] : [HOLD]);
+        return { tag: 'full_results', part: 3, sec: pick(ANY), diff: 7 + (neg ? 1 : 0), ans: a,
+          news: c => `${c.co} reports a quarterly profit of ${cr(A)}, ${p1((A / E - 1) * 100)} ${A > E ? 'above' : 'below'} forecasts.`,
+          rows: [['Analysts expected', cr(E), 'The profit experts predicted, from normal business only.', 1], ['One-time items', neg ? `${cr(G)} cost from a factory fire` : `${cr(G)} gain from selling land`, 'Money that came in or went out once and won\'t repeat.', 1], ['P/E', String(pe), 'Rupees people pay for each ₹1 of yearly profit.', 1], ['Industry average P/E', String(ind), 'What people normally pay for similar companies.', 1]],
+          why: `Without the one-time item, the real business made ${cr(A)} ${neg ? '+' : '−'} ${cr(G)} = ${cr(core)}, ${gap(pct)} the ${cr(E)} expected. ` + (v === SELL ? 'A real miss, whatever the headline says.' : hot ? `But at a P/E of ${pe} against ${ind}, people already expected something amazing, so ${v === BUY ? 'even a good beat is' : 'an ordinary quarter is'} not enough to buy more.` : v === BUY ? `The P/E of ${pe} is normal, so that surprise isn't in the price yet.` : 'No real surprise at a normal price, so nothing to do.'),
+          hint: 'clean up the profit first, compare it with the forecast, and only then look at the price people pay' };
+      },
+      shutdown() {
+        const M = between(5, 40) * 1000, f = between(8, 20), lost = M * f / 100, n = between(2, 4), k = pick([0.2, 0.4, 0.6]), ratio = pick([between(38, 90) / 10, between(14, 24) / 10, between(35, 75) / 100]), yr = Math.round(lost / ratio / (n * (1 - k)) / 10) * 10, ins = Math.round(yr * n * k / 10) * 10, D = yr * n - ins, R = lost / D;
+        if (yr < 20 || D <= 0 || yr * n > M || R > 14 || R < 0.25 || Math.abs(R - 3) < 0.45 || Math.abs(R - 1) < 0.15) return null;
+        return { tag: 'shutdown', part: 4, sec: pick(['elec', 'pharma', 'staples', 'battery', 'solar']), diff: 8, ans: [R >= 3 ? BUY : R > 1 ? HOLD : SELL],
+          news: c => `${c.co} falls ${f}% after an explosion shuts one of its factories.`,
+          rows: [['Company value before', cr(M), 'What the whole company was worth yesterday.', 1], ['Profit lost', cr(yr) + ' a year', 'What the closed factory used to earn.', 1], ['Time to rebuild', n + ' years', 'How long the factory stays shut.', 1], ['Insurance payout', cr(ins) + ', one time', 'What the insurer pays in total.', 1]],
+          why: `Real damage: ${cr(yr)} × ${n} years − ${cr(ins)} insurance = ${cr(D)}. The market took away ${f}% of ${cr(M)} = ${cr(lost)}. ` + (R >= 3 ? `That is ${R.toFixed(1)} times the damage, so this is panic.` : R > 1 ? 'The fall is a bit bigger than the damage, but not by enough to act.' : 'The damage is bigger than the fall, so there is more bad news to come.'),
+          hint: 'add up the lost profit for every year it stays shut, take off the insurance, then compare with the rupees the market removed' };
+      },
+      oilrupee() {
+        const crash = rnd() < 0.55, p = pick([20, 30, 40]), q = pick([3, 4, 5, 6]), X = between(500, 3000, 100), C = between(100, 800, 20), P = between(150, 600, 10), oil = C * p / 100 * (crash ? 1 : -1), fx = X * q / 100 * (crash ? -1 : 1), d = oil + fx, pct = d / P * 100;
+        const a = byImpact(pct); if (!a || Math.abs(pct) > 70) return null;
+        return { tag: 'oil_rupee', part: 2, sec: 'exporter', diff: 9, ans: a,
+          news: () => `Global oil prices ${crash ? 'crash' : 'jump'} ${p}%.`,
+          rows: [['Sold abroad', cr(X) + ' a year', 'Sales paid for in dollars.', 1], ['Oil-based materials', cr(C) + ' a year', 'Bought in India, in rupees. The price moves in step with oil.', 1], ['Rupee, on past oil moves', `${crash ? 'Strengthened' : 'Weakened'} ${q}%`, 'What the rupee did the last few times oil moved this much. India pays for oil in dollars.', 1], ['Yearly profit', cr(P), BIG, 1]],
+          why: `Two effects pull against each other. Materials get ${p}% ${crash ? 'cheaper' : 'costlier'}: ${cr(Math.abs(oil))} ${crash ? 'saved' : 'lost'}. But oil also moves the rupee: a ${q}% ${crash ? 'stronger' : 'weaker'} rupee ${crash ? 'cuts' : 'adds'} ${cr(Math.abs(fx))} ${crash ? 'from' : 'to'} its sales abroad. Net: ${cr(Math.abs(d))} ${d >= 0 ? 'better' : 'worse'}, or ${p1(pct)} of profit` + (a[0] === HOLD ? ', so they cancel.' : a.length > 1 ? '. Enough to act on, though waiting is fair too.' : '. That is a big deal.'),
+          hint: 'oil hits this company twice: once through materials, once through the rupee. Work out both in crores' };
+      },
+      squeeze() {
+        const up = rnd() < 0.5, calm = rnd() < 0.4, C = between(40, 400, 10), y = calm ? pick([95, 100]) : pick([30, 50, 70, 90]), L = calm ? between(200, 1000, 100) : between(1000, 9000, 500), r = pick([0.5, 0.75, 1]), P = calm ? between(300, 900, 10) : between(150, 700, 10), a1 = C * (1 - y / 100), a2 = L * r / 100, d = (a1 + a2) * (up ? -1 : 1), pct = d / P * 100;
+        const a = byImpact(pct); if (!a || Math.abs(pct) > 80) return null;
+        return { tag: 'inflation_squeeze', part: 2, sec: pick(['staples', 'elec', 'hotel', 'infra']), diff: 9, ans: a,
+          news: () => up ? `Inflation jumps to ${pick(['7.4', '7.9', '8.3'])}%, the highest in years.` : `Inflation drops to ${pick(['2.4', '2.8', '3.1'])}%, the lowest in years.`,
+          rows: [[up ? 'Yearly costs rise by' : 'Yearly costs fall by', cr(C), 'How inflation changes what it pays for materials and wages.', 1], [up ? 'Passed on to customers' : 'Given back in lower prices', y + '% of that', up ? 'How much of the extra cost it can recover by charging more.' : 'How much of the saving goes to customers.', 1], ['Floating-rate loans', cr(L), 'Loans whose interest changes when RBI moves.', 1], ['Economists expect RBI to', `${up ? 'Raise' : 'Cut'} rates by ${r} ${r === 1 ? 'point' : 'points'}`, 'The likely next step after this inflation number.', 1], ['Yearly profit', cr(P), BIG, 1]],
+          why: `First step, costs: ${cr(C)} minus the ${y}% ${up ? 'passed on' : 'given back'} leaves ${cr(a1)} ${up ? 'lost' : 'saved'}. Second step, RBI: ${cr(L)} × ${r}% = ${cr(a2)} ${up ? 'more' : 'less'} interest. Together that is ${cr(Math.abs(d))}, or ${p1(pct)} of profit` + (a[0] === HOLD ? ', which is noise.' : a.length > 1 ? '. Enough to act on, though waiting is fair too.' : '. That is a big deal.'),
+          hint: 'inflation hits twice: its own costs first, then its loans once RBI reacts. Add both and compare with profit' };
+      }
+    };
+    const CASE_IDS = Object.keys(CASES);
+
+    function luckRoll(dir) {
+      if (rnd() < 0.65) return { followed: true, moved: dir, text: dir === 'flat' ? 'The stock drifted sideways, as expected.' : `The stock went ${dir}, as the textbook says.` };
+      const moved = dir === 'up' ? 'down' : dir === 'down' ? 'up' : (rnd() < 0.5 ? 'up' : 'down');
+      return { followed: false, moved, text: `The stock ${moved === 'up' ? 'rose' : 'fell'} ${dir === 'flat' ? 'sharply' : 'anyway'}. ` + pick(moved === 'down' ? LUCK_BAD : LUCK_GOOD) };
+    }
+    function caseScenario(id) {
+      let k = null; for (let i = 0; i < 200 && !k; i++) k = CASES[id]();
+      if (!k) return null;
+      const co = nameFor(k.sec), poss = co.endsWith('s') ? co + "'" : co + "'s";
+      // red herrings: true, harmless, and beside the point
+      const nH = rnd() < 0.55 ? 0 : rnd() < 0.7 ? 1 : 2;
+      const junk = k.rows.length > 4 ? [] : shuffle(HERRINGS.filter(h => !(k.noCEO && (h[0] === 'CEO' || h[0] === 'Celebrity post')))).slice(0, nH);
+      const body = nH ? shuffle(k.rows.concat(junk)) : k.rows;
+      const stats = [['Sector', SECTORS[k.sec].name, 'What business the company is in. It decides who an event hurts or helps.']].concat(body.map(r => [r[0], r[1], r[2]]));
+      const keyRows = body.map((r, i) => r[3] ? i + 1 : 0).filter(Boolean);
+      const score = k.ans[0] === BUY ? 2 : k.ans[0] === SELL ? -2 : 0;
+      return { event: k.tag, eventId: k.tag, part: k.part, diff: Math.min(10, k.diff + junk.length), herrings: junk.map(h => h[0]), co, sector: SECTORS[k.sec].name, news: k.news({ co, cos: poss }), combo: null,
+        stats, keyRows: keyRows.length ? keyRows : [0], answers: ANSWERS, correct: k.ans.slice(), score, why: k.why, trap: k.trap || null, rule: true,
+        hint: k.hint.charAt(0).toUpperCase() + k.hint.slice(1) + '.', outcome: luckRoll(score > 0 ? 'up' : score < 0 ? 'down' : 'flat') };
+    }
+
+    /* ---------- difficulty by rank: 70% in the band, 20% easier, 10% harder ---------- */
+    const BANDS = [[0, 2], [2, 4], [3, 6], [5, 8], [7, 10], [8, 10]];
+    let recent = [];
+    // Buy, Hold and Sell come up equally often, so spamming one answer can't beat the game
+    function balanced(rank = 0) {
+      const target = Math.floor(rnd() * 3), [lo, hi] = BANDS[Math.max(0, Math.min(5, rank))], roll = rnd();
+      let a = lo, b = hi;
+      if (roll < 0.2 && lo > 0) { a = Math.max(0, lo - 3); b = lo - 1; } else if (roll > 0.9 && hi < 10) { a = hi + 1; b = Math.min(10, hi + 2); }
+      const from = rank === 0 ? 0.6 : rank === 1 ? 0.35 : rank === 2 ? 0.2 : 0.05; // share of the original event briefs
+      let last = null;
+      for (let k = 0; k < 900; k++) {
+        const sc = rnd() < from ? oneScenario() : caseScenario(pick(CASE_IDS));
+        if (!sc || sc.correct[0] !== target) continue;
+        last = sc;
+        if (sc.diff < a || sc.diff > b) continue;
+        if (k < 500 && recent.includes(sc.eventId)) continue; // don't repeat the same kind of brief back to back
+        break;
+      }
+      recent = recent.concat(last.eventId).slice(-3);
+      return last;
+    }
+    return { oneScenario, caseScenario, balanced, shuffle, CASE_IDS };
   }
 
   function countSetups() {
@@ -883,7 +1195,7 @@ function setDusk() { $('desk').style.setProperty('--dusk', Math.min(1, s.n / 8).
 /* ---------- generated scenarios ---------- */
 const GEN = TDGen.make(Math.floor(Math.random() * 1e9));
 function nextBrief() {
-  const sc = GEN.balanced();
+  const sc = GEN.balanced(s.rank);
   const txt = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const textbook = sc.correct.map(i => sc.answers[i]).join(' or ');
   let why = `Textbook: <b>${txt(sc.answers[sc.correct[0]])}</b>${sc.correct.length > 1 ? ` (also defensible: ${txt(sc.correct.slice(1).map(i => sc.answers[i]).join(', '))})` : ''}. ${txt(sc.why)}`;
@@ -899,7 +1211,7 @@ function nextBrief() {
 }
 
 function loadBrief() {
-  const b = nextBrief(); s.cur = b;
+  const b = nextBrief(); s.cur = b; b.t0 = Date.now();
   setTimeout(syncPhone, 0);
   setDusk(); setTimeout(() => breaking(b.plainCo.toUpperCase() + ': ' + b.plainNews), s.n ? 300 : 2600);
   $('brief').innerHTML = `<div style="font:800 15px/1.35 Nunito,sans-serif;color:#fff">${b.news}</div>
@@ -907,7 +1219,8 @@ function loadBrief() {
     <div class="ans">${b.a.map((t, i) => `<button data-i="${i}">${t}</button>`).join('')}</div><div id="after"></div>`;
   $('stats').innerHTML = `<div style="font:900 16px Nunito,sans-serif;color:#fff;margin-bottom:6px">${b.co}</div>` +
     b.stats.map(([k, v, t], i) => `<div class="row" id="r${i}"><span class="k">${k}</span><button class="q" aria-expanded="false" aria-controls="tip${i}" aria-label="What does ${k} mean?">?</button><span class="v">${v}</span></div><div class="tip" id="tip${i}">${t}</div>`).join('') +
-    '<span class="tag">Fictional company · generated scenario</span>';
+    '<span class="tag">Fictional company · difficulty ' + b.sc.diff + '/10</span>';
+  $('stats').classList.toggle('dense', b.stats.length > 4);
   document.querySelectorAll('.note').forEach(n => n.remove());
   ['chartScr', 'briefScr', 'statScr'].forEach(id => restart($(id), 'swap'));
   drawChart(b.trend, s.n + 3);
@@ -937,15 +1250,16 @@ $('brief').addEventListener('click', e => {
   const amt = ok && mkt ? STEP : ok ? -LUCKY : mkt ? -LOSS : LUCKY;
   s.cur.confirming = false;
   s.cur.res = { pick: pickI, ok, best: pickI === s.cur.correct[0], mkt };
+  logAnswer();
   if (s.cur.revealed) {
-    $('after').innerHTML = `<div class="why"><b style="color:#9aa6bb">Practice round.</b> The answer was revealed, so this brief doesn't count for your score, P&amp;L or promotion. ${s.cur.why}</div><button class="next" id="next">Next brief →</button>`;
-    $('next').onclick = () => { s.n++; s.busy = false; loadBrief(); };
+    $('after').innerHTML = `<div class="why"><b style="color:#9aa6bb">Practice round.</b> The answer was revealed, so this brief doesn't count for your score, P&amp;L or promotion. ${s.cur.why}</div>${afterFoot()}`;
+    wireAfter();
     floatText('Practice', '#9aa6bb'); syncPhone(); setTimeout(hud, 300);
     return;
   }
   syncPhone();
-  $('after').innerHTML = `<div class="why"><b style="color:${head[0]}">${head[1]}</b> ${s.cur.why}<div style="margin-top:6px;color:${mkt ? '#86efac' : '#fca5a5'}"><b>Market:</b> ${s.cur.outcome.text.replace(/[<>&]/g, '')}</div></div><button class="next" id="next">Next brief →</button>`;
-  $('next').onclick = () => { s.n++; s.busy = false; loadBrief(); };
+  $('after').innerHTML = `<div class="why"><b style="color:${head[0]}">${head[1]}</b> ${s.cur.why}<div style="margin-top:6px;color:${mkt ? '#86efac' : '#fca5a5'}"><b>Market:</b> ${s.cur.outcome.text.replace(/[<>&]/g, '')}</div></div>${afterFoot()}`;
+  wireAfter();
   // the strongest answer gets full credit; the 'also defensible' one in a tug-of-war gets partial credit
   const best = pickI === s.cur.correct[0];
   s.pnl += amt; s.desk = (s.desk || 0) + (best ? STEP : ok ? PARTIAL : -LOSS); ok ? s.right++ : s.wrong++;
@@ -968,6 +1282,48 @@ function limitBadLuck(ok) {
       Object.assign(o, { followed: true, moved: dir, text: dir === 'flat' ? 'The stock drifted sideways, as expected.' : `The stock went ${dir}, as the textbook says.` });
     }
   } else if (!o.followed) s.safe = SAFE_AFTER_UNLUCKY;
+}
+
+/* ---------- thumbs down + answer log (online build only) ---------- */
+const canLog = () => !!window.SB_CFG;
+const FLAGS = [['wrong', 'Wrong answer'], ['confusing', 'Confusing'], ['easy', 'Too easy']];
+function afterFoot() {
+  return `<div class="acts"><button class="next" id="next">Next brief →</button>${canLog() ? '<button class="tdn" id="tdn" aria-label="Something off with this brief?" title="Something off with this brief?">👎</button>' : ''}</div><div id="tdr" class="tdr" aria-live="polite" hidden></div>`;
+}
+function wireAfter() {
+  const c = s.cur;
+  $('next').onclick = () => { flushFlag(c); s.n++; s.busy = false; loadBrief(); };
+  if (!$('tdn')) return;
+  $('tdn').onclick = () => {
+    if (c.flagSent) return;
+    c.flagged = true; $('tdn').classList.add('on'); $('tdr').hidden = false;
+    $('tdr').innerHTML = `<span>What was off?</span>${FLAGS.map(([k, t]) => `<button data-f="${k}">${t}</button>`).join('')}`;
+    $('tdr').scrollIntoView({ block: 'nearest' });
+  };
+  $('tdr').onclick = async e => {
+    const b = e.target.closest('button'); if (!b || c.flagSent) return;
+    const ok = await sendFlag(c, b.dataset.f);
+    if (s.cur === c && $('tdr')) $('tdr').textContent = ok ? 'Thanks, noted. This helps fix the game.' : 'Couldn\'t send that right now.';
+  };
+}
+// thumbs down without picking a reason still counts
+function flushFlag(c) { if (c && c.flagged && !c.flagSent) sendFlag(c, 'none'); }
+async function sbInsert(table, row) {
+  try {
+    await sbReady; if (!sb) return false;
+    const { error } = await sb.from(table).insert(row);
+    if (error) console.warn('[Trading Desk] ' + table, error.message);
+    return !error;
+  } catch (e) { return false; }
+}
+function sendFlag(c, reason) {
+  c.flagSent = true; const sc = c.sc;
+  return sbInsert('flags', { reason, kind: sc.eventId, difficulty: sc.diff, rank: s.rank, pick: c.res ? c.res.pick : null, correct: sc.correct[0], brief: { co: sc.co, news: sc.news, also: sc.combo ? sc.combo.news : null, file: sc.stats.map(r => [r[0], r[1]]), answers: sc.correct, why: sc.why, trap: sc.trap } });
+}
+function logAnswer() {
+  if (!canLog()) return;
+  const c = s.cur, sc = c.sc;
+  sbInsert('answers', { kind: sc.eventId, difficulty: sc.diff, rank: s.rank, pick: c.res.pick, correct: sc.correct[0], ok: c.res.ok, best: c.res.best, seconds: Math.min(3600, Math.round((Date.now() - c.t0) / 1000)), hinted: !!c.hinted, revealed: !!c.revealed });
 }
 
 function slapNote(text, delay = 0) {
@@ -1087,7 +1443,8 @@ async function askHint() {
 function lesson(sc) {
   const parts = [`The textbook call is ${sc.answers[sc.correct[0]]}${sc.correct.length > 1 ? ` (${sc.correct.slice(1).map(i => sc.answers[i]).join(' or ')} is also defensible)` : ''}.`, sc.why];
   if (sc.trap) parts.push(`The row that matters: ${sc.trap.label} = "${sc.trap.value}". ${sc.trap.why}`);
-  else if (sc.stats.length > 2) parts.push(`Nothing in the stock file changes the picture here: no trap this time.`);
+  else if (!sc.rule && sc.stats.length > 2) parts.push(`Nothing in the stock file changes the picture here: no trap this time.`);
+  if (sc.herrings && sc.herrings.length) parts.push(`${sc.herrings.join(' and ')}: just noise, put there to distract you.`);
   if (sc.combo) parts.push(`Second event in play: ${sc.combo.why}${sc.correct.length > 1 ? ' The two pull in opposite directions, which is why more than one answer works.' : ''}`);
   return parts.join(' ');
 }
@@ -1239,6 +1596,7 @@ async function loadBoard() {
   const rows = withRivals(LS.get('td-board', []).filter(r => r.month === MONTH));
   return { rows, shared: false };
 }
+if (window.SB_CFG) $('proto').textContent = 'Prototype · fake money · your answers are saved to improve the game';
 $('who').addEventListener('submit', e => { e.preventDefault(); $('start').click(); });
 
 /* ---------- phones: swipe hint + screen tabs ---------- */
@@ -1269,6 +1627,7 @@ function toWork() {
     restart(r, 'fadeIn');
     document.querySelectorAll('.scr').forEach((el, i) => { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = `power .55s cubic-bezier(.3,1.4,.5,1) ${i * 0.12}s both`; });
     if (s.cur && s.cur.trend !== undefined) drawChart(s.cur.trend, s.n + 3);
+    if (s.cur && !s.cur.res) s.cur.t0 = Date.now(); // don't count time spent looking around the office
     showMon(1); setTab(); maybeSwipeHint(true);
   }, 650);
 }
@@ -1288,7 +1647,7 @@ $('stay').onclick = () => $('ask').classList.remove('on');
 $('bye').onclick = async () => {
   $('ask').classList.remove('on');
   if (s.ending) return;
-  s.ending = true; clearTimeout(promoT); clearTimeout(backT);
+  s.ending = true; flushFlag(s.cur); clearTimeout(promoT); clearTimeout(backT);
   $('pui').classList.remove('on'); $('mascot').classList.add('hide');
   $('desk').classList.add('off'); $('room').classList.add('dim');
   const where = await saveScore();
